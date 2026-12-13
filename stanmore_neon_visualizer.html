@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stanmore" />
+  <meta name="theme-color" content="#050507" />
+  <title>Stanmore Wall Visualizer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Modernist Editorial Typography: Plus Jakarta Sans & DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"DM Sans"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            obsidian: '#050507',
+            amberGold: '#FFB84D',
+            neonCoral: '#FF3B5C',
+            skyCyan: '#38BDF8'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --p-rgb: 255, 59, 92;     /* Primary reactive accent */
+      --s-rgb: 255, 184, 77;    /* Secondary warm gold accent */
+      --a-rgb: 242, 237, 228;   /* Highlight / porcelain accent */
+      --sleeve-size: clamp(210px, 33vmin, 360px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050507;
+      color: #f8f8fa;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ultra-clean architectural frosted glass */
+    .glass-dock {
+      background: rgba(12, 12, 17, 0.76);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-plaque {
+      background: rgba(10, 10, 15, 0.66);
+      backdrop-filter: blur(30px) saturate(155%);
+      -webkit-backdrop-filter: blur(30px) saturate(155%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .glass-drawer {
+      background: rgba(11, 11, 16, 0.92);
+      backdrop-filter: blur(36px) saturate(170%);
+      -webkit-backdrop-filter: blur(36px) saturate(170%);
+      border-left: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: -24px 0 80px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Auto-hide Floating Dock transition */
+    .dock-transition {
+      transition:
+        opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dock-hidden {
+      opacity: 0;
+      transform: translate(-50%, -22px) scale(0.98);
+      pointer-events: none;
+    }
+
+    /* Stage Crossfades */
+    .stage-transition {
+      transition:
+        opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .stage-inactive {
+      opacity: 0;
+      transform: scale(0.975);
+      pointer-events: none;
+    }
+
+    /* Gallery Album Sleeve + Emerging 12-inch Vinyl Geometry */
+    .vinyl-unit-spacer {
+      padding-right: calc(var(--sleeve-size) * 0.40);
+      transition: padding-right 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vinyl-unit-paused {
+      padding-right: calc(var(--sleeve-size) * 0.22);
+    }
+
+    .album-sleeve {
+      width: var(--sleeve-size);
+      height: var(--sleeve-size);
+      box-shadow:
+        0 32px 80px rgba(0, 0, 0, 0.88),
+        0 8px 24px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    .vinyl-record-shell {
+      width: calc(var(--sleeve-size) * 0.95);
+      height: calc(var(--sleeve-size) * 0.95);
+      right: calc(var(--sleeve-size) * -0.43);
+      transition: right 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vinyl-unit-paused .vinyl-record-shell {
+      right: calc(var(--sleeve-size) * -0.23);
+    }
+
+    /* Precision Micro-Groove Vinyl Surface */
+    .vinyl-grooves {
+      background:
+        radial-gradient(circle at 50% 50%, #09090c 0%, #09090c 33%, transparent 33.5%),
+        repeating-radial-gradient(
+          circle at 50% 50%,
+          #0d0d11 0px,
+          #0d0d11 1.4px,
+          #191920 2.1px,
+          #09090c 3.2px
+        );
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 0 24px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Stationary Anisotropic Light Sheen Across Grooves */
+    .vinyl-specular {
+      background: conic-gradient(
+        from 32deg at 50% 50%,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.07) 26deg,
+        rgba(255, 255, 255, 0.19) 40deg,
+        rgba(255, 255, 255, 0.06) 54deg,
+        transparent 88deg,
+        transparent 180deg,
+        rgba(255, 255, 255, 0.06) 206deg,
+        rgba(255, 255, 255, 0.17) 220deg,
+        rgba(255, 255, 255, 0.05) 234deg,
+        transparent 268deg,
+        transparent 360deg
+      );
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    /* Segmented Mode Pill Active State */
+    .mode-tab-active {
+      background: rgba(255, 255, 255, 0.13);
+      color: #ffffff;
+      box-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    /* Tactile Hairline Scrubber */
+    .scrubber-group {
+      padding: 8px 0;
+      cursor: pointer;
+    }
+    .scrubber-track {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+      overflow: hidden;
+      transition: height 0.2s ease, background 0.2s ease;
+    }
+    .scrubber-group:hover .scrubber-track,
+    .scrubber-group:active .scrubber-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Range Inputs in Studio Drawer */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.12);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFB84D;
+      border: 2px solid #050507;
+      box-shadow: 0 0 12px rgba(255, 184, 77, 0.55);
+      cursor: pointer;
+    }
+
+    /* Animated 3-bar equalizer micro-icon for speaker badge */
+    @keyframes eqPulse1 { 0%, 100% { height: 4px; } 50% { height: 12px; } }
+    @keyframes eqPulse2 { 0%, 100% { height: 11px; } 45% { height: 3px; } }
+    @keyframes eqPulse3 { 0%, 100% { height: 6px; } 60% { height: 13px; } }
+    .eq-bar-1 { animation: eqPulse1 0.85s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqPulse2 0.72s ease-in-out infinite; }
+    .eq-bar-3 { animation: eqPulse3 0.95s ease-in-out infinite; }
+    .eq-paused span { animation-play-state: paused !important; height: 3px !important; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-obsidian text-white select-none overflow-hidden">
+
+  <!-- ========================================================= -->
+  <!-- FULL-BLEED 60FPS OLED CANVAS                              -->
+  <!-- ========================================================= -->
+  <canvas id="visualizerCanvas" class="fixed inset-0 w-full h-full block z-0"></canvas>
+
+  <!-- Subtle bottom edge warm ambient glow harmonizing with the LIVE JAZZ neon sign below the shelf -->
+  <div id="underShelfGlow" class="fixed inset-x-0 bottom-0 h-28 pointer-events-none z-[1] opacity-45 transition-opacity duration-700"></div>
+
+  <!-- ========================================================= -->
+  <!-- MODE 1 STAGE: EDITORIAL GALLERY SLEEVE + 12" VINYL        -->
+  <!-- ========================================================= -->
+  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-6 sm:px-12 lg:px-20 py-14 pointer-events-none">
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 items-center gap-9 lg:gap-14">
+
+      <!-- Left Column: Tactile Square Sleeve + Sliding 33⅓ RPM Micro-Groove Vinyl -->
+      <div class="lg:col-span-6 flex items-center justify-center">
+        <div id="vinylUnitWrapper" class="vinyl-unit-spacer relative flex items-center">
+
+          <!-- Emerging 12-Inch Vinyl Disc (Tucked Behind Sleeve) -->
+          <div id="vinylBassScale" class="vinyl-record-shell absolute top-1/2 -translate-y-1/2 z-10 rounded-full flex items-center justify-center">
+            <div class="w-full h-full rounded-full vinyl-grooves relative flex items-center justify-center overflow-hidden">
+              <!-- Rotating Groove & Pressed Center Label Assembly -->
+              <div id="vinylRotor" class="w-full h-full rounded-full relative flex items-center justify-center">
+                <!-- Subtle Lead-In & Track Band Rings -->
+                <div class="absolute inset-[9%] rounded-full border border-white/[0.045]"></div>
+                <div class="absolute inset-[19%] rounded-full border border-white/[0.05]"></div>
+                <div class="absolute inset-[28%] rounded-full border border-black/80"></div>
+
+                <!-- Pressed Record Center Label -->
+                <div id="vinylLabelRing" class="relative w-[36%] h-[36%] rounded-full overflow-hidden shadow-inner border border-white/20 flex items-center justify-center">
+                  <img id="vinylLabelArt" alt="" class="w-full h-full object-cover scale-110" src="" />
+                  <div class="absolute inset-0 bg-black/15"></div>
+                  <div class="absolute inset-2.5 rounded-full border border-white/25"></div>
+                </div>
+              </div>
+
+              <!-- Stationary Room-Space Specular Light Reflection -->
+              <div class="absolute inset-0 rounded-full vinyl-specular"></div>
+
+              <!-- Center Brass/Obsidian Spindle -->
+              <div class="absolute w-3.5 h-3.5 rounded-full bg-obsidian border border-white/35 shadow-md z-20"></div>
+            </div>
+          </div>
+
+          <!-- High-Resolution Square Album Jacket (Foreground) -->
+          <div class="album-sleeve relative z-20 rounded-2xl overflow-hidden bg-[#111116]">
+            <img id="vinylSleeveArt" alt="Album Cover" class="w-full h-full object-cover transition-opacity duration-500" src="" />
+            <!-- Subtle Gallery Paper Highlight -->
+            <div class="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/[0.08] pointer-events-none"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column: 10-Foot Wall-Mount Editorial Typography & Hairline Progress -->
+      <div class="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left max-w-xl mx-auto lg:mx-0 w-full pointer-events-auto">
+        <!-- Context / Playlist Eyebrow -->
+        <div class="inline-flex items-center gap-2 mb-3">
+          <span id="vinylAccentDot" class="w-1.5 h-1.5 rounded-full bg-amberGold"></span>
+          <span id="vinylContextText" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/60 truncate max-w-[340px]">
+            Yessica &amp; Andrew SUPER BLEND
+          </span>
+        </div>
+
+        <!-- Display Track Title -->
+        <h1 id="vinylTitleText" class="font-display text-3xl sm:text-4xl xl:text-[2.85rem] font-bold tracking-[-0.025em] text-white leading-[1.08] line-clamp-2 mb-2.5">
+          Strange Mercy
+        </h1>
+
+        <!-- Artist -->
+        <p id="vinylArtistText" class="text-lg sm:text-xl font-medium text-white/65 truncate max-w-full mb-7">
+          St. Vincent
+        </p>
+
+        <!-- Tactile Hairline Scrubber -->
+        <div class="w-full max-w-md mb-5">
+          <div data-scrubber="true" class="scrubber-group w-full">
+            <div class="scrubber-track w-full">
+              <div id="vinylProgressFill" class="h-full rounded-full transition-[width] duration-300" style="width: 78%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-medium text-white/45 tabular-nums mt-1">
+            <span class="js-time-current">3:28</span>
+            <span class="js-time-duration">4:28</span>
+          </div>
+        </div>
+
+        <!-- Speaker Output Pill -->
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.045] border border-white/[0.09]">
+          <div class="js-eq-bars flex items-end gap-[2px] h-3.5">
+            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-1"></span>
+            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-2"></span>
+            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-3"></span>
+          </div>
+          <span class="js-device-name text-xs font-semibold tracking-wide text-white/80">STANMORE II • Lossless</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODE 2 STAGE: LOUNGE VU BOTTOM GALLERY METADATA BAR       -->
+  <!-- ========================================================= -->
+  <section id="stageVuBar" class="stage-transition stage-inactive fixed inset-x-0 bottom-6 z-10 px-6 flex justify-center pointer-events-none">
+    <div class="glass-plaque pointer-events-auto w-full max-w-3xl rounded-2xl px-4 py-3.5 flex items-center gap-4 relative overflow-hidden">
+      <!-- Crisp Mini Cover -->
+      <img id="vuAlbumArt" alt="Album Cover" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 shadow-md" src="" />
+
+      <!-- Title, Artist & Playlist -->
+      <div class="flex-1 min-w-0">
+        <p id="vuContextText" class="text-[10px] font-semibold uppercase tracking-[0.15em] text-amberGold/90 truncate mb-0.5">
+          Yessica &amp; Andrew SUPER BLEND
+        </p>
+        <div class="flex items-baseline gap-2.5">
+          <h2 id="vuTitleText" class="font-display text-lg sm:text-xl font-bold text-white truncate">
+            Strange Mercy
+          </h2>
+          <span class="text-white/25 hidden sm:inline">•</span>
+          <p id="vuArtistText" class="text-sm font-medium text-white/65 truncate">
+            St. Vincent
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Speaker & Time -->
+      <div class="hidden sm:flex flex-col items-end gap-1 shrink-0">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08]">
+          <i class="ph-fill ph-speaker-hifi text-amberGold text-xs"></i>
+          <span class="js-device-name text-[11px] font-semibold text-white/80">STANMORE II • Lossless</span>
+        </div>
+        <span class="text-[11px] font-medium text-white/45 tabular-nums">
+          <span class="js-time-current">3:28</span> / <span class="js-time-duration">4:28</span>
+        </span>
+      </div>
+
+      <!-- Integrated Bottom-Edge Hairline Progress Bar -->
+      <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
+        <div class="w-full h-[2.5px] bg-white/10">
+          <div id="vuProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MODE 3 STAGE: FLOW CANVAS MINIMALIST CORNER PLAQUE        -->
+  <!-- ========================================================= -->
+  <section id="stageFlowPlaque" class="stage-transition stage-inactive fixed left-6 bottom-6 z-10 pointer-events-none max-w-[calc(100vw-3rem)]">
+    <div class="glass-plaque pointer-events-auto rounded-2xl p-3.5 pr-5 flex items-center gap-3.5 relative overflow-hidden min-w-[280px] max-w-[390px]">
+      <img id="flowAlbumArt" alt="Album Cover" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 shadow-md" src="" />
+
+      <div class="flex-1 min-w-0">
+        <h2 id="flowTitleText" class="font-display text-base sm:text-lg font-bold text-white leading-snug truncate">
+          Strange Mercy
+        </h2>
+        <p id="flowArtistText" class="text-xs sm:text-sm font-medium text-white/65 truncate mb-1">
+          St. Vincent
+        </p>
+        <div class="flex items-center gap-2 text-[11px] text-white/50 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
+          <span class="js-device-name truncate">STANMORE II • Lossless</span>
+        </div>
+      </div>
+
+      <!-- Integrated Bottom-Edge Luminous Hairline Progress -->
+      <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
+        <div class="w-full h-[2.5px] bg-white/10">
+          <div id="flowProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SUBTLE MODE-SWITCH TOAST (SHOWS BRIEFLY ON SWIPE)         -->
+  <!-- ========================================================= -->
+  <div id="modeToast" class="fixed bottom-8 right-7 z-20 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="glass-dock rounded-full px-4 py-2 text-xs font-semibold tracking-wide text-white/90 flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-amberGold"></span>
+      <span id="modeToastText">Studio Vinyl</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- UNIFIED AUTO-HIDING FLOATING GLASS DOCK (ZERO CLUTTER)    -->
+  <!-- ========================================================= -->
+  <header id="controlDock" class="dock-transition fixed top-5 left-1/2 -translate-x-1/2 z-30 max-w-[95vw]">
+    <div class="glass-dock rounded-full p-1.5 flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
+
+      <!-- 3-Mode Segmented Pill -->
+      <nav aria-label="Display Mode" class="flex items-center bg-white/[0.04] rounded-full p-1 gap-0.5">
+        <button type="button" data-mode="vinyl" class="mode-tab mode-tab-active min-h-[42px] px-3.5 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i class="ph-fill ph-vinyl-record text-sm text-amberGold"></i>
+          <span>Vinyl</span>
+        </button>
+        <button type="button" data-mode="vu" class="mode-tab min-h-[42px] px-3.5 rounded-full text-xs font-semibold tracking-wide text-white/65 hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i class="ph-bold ph-gauge text-sm text-neonCoral"></i>
+          <span>Lounge VU</span>
+        </button>
+        <button type="button" data-mode="flow" class="mode-tab min-h-[42px] px-3.5 rounded-full text-xs font-semibold tracking-wide text-white/65 hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i class="ph-bold ph-waves text-sm text-skyCyan"></i>
+          <span>Flow</span>
+        </button>
+      </nav>
+
+      <div class="hidden sm:block w-px h-6 bg-white/10 mx-0.5"></div>
+
+      <!-- Tactile Transport Trio -->
+      <div class="flex items-center gap-0.5">
+        <button id="btnPrev" type="button" title="Previous"
+          class="w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all">
+          <i class="ph-fill ph-skip-back text-base"></i>
+        </button>
+        <button id="btnPlayPause" type="button" title="Play / Pause"
+          class="w-11 h-11 rounded-full bg-white text-obsidian hover:bg-white/90 active:scale-95 flex items-center justify-center shadow-md transition-all">
+          <i id="playPauseIcon" class="ph-fill ph-pause text-lg"></i>
+        </button>
+        <button id="btnNext" type="button" title="Next"
+          class="w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all">
+          <i class="ph-fill ph-skip-forward text-base"></i>
+        </button>
+      </div>
+
+      <div class="hidden sm:block w-px h-6 bg-white/10 mx-0.5"></div>
+
+      <!-- One-Tap Audio Source Pill (Live Room Mic vs Sim Groove) -->
+      <button id="btnAudioToggle" type="button"
+        class="min-h-[42px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap">
+        <i id="audioToggleIcon" class="ph-bold ph-microphone text-sm text-amberGold"></i>
+        <span id="audioToggleLabel" class="text-white/90">Tap for Mic</span>
+      </button>
+
+      <!-- Studio Setup & Tuning Drawer Trigger -->
+      <button id="btnOpenDrawer" type="button" title="Spotify & Audio Tuning"
+        class="relative w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all">
+        <i class="ph-bold ph-sliders-horizontal text-lg"></i>
+        <!-- Crisp Sky-Cyan Pip when Spotify is Linked -->
+        <span id="spotifyLivePip" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-skyCyan shadow-[0_0_8px_#38BDF8]"></span>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button id="btnFullscreen" type="button" title="Fullscreen"
+        class="hidden md:flex w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 items-center justify-center text-white/75 hover:text-white transition-all">
+        <i id="fullscreenIcon" class="ph-bold ph-corners-out text-lg"></i>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- Non-Blocking Notice Toast (Top Center Below Dock) -->
+  <div id="noticeBanner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md glass-plaque rounded-2xl p-4 border border-amberGold/40 shadow-2xl">
+    <div class="flex items-start gap-3">
+      <i class="ph-fill ph-info text-xl text-amberGold shrink-0 mt-0.5"></i>
+      <div class="flex-1 text-xs leading-relaxed">
+        <p id="noticeTitle" class="font-bold text-white text-sm mb-0.5">Notice</p>
+        <p id="noticeBody" class="text-white/70"></p>
+      </div>
+      <button id="btnCloseNotice" type="button" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white">
+        <i class="ph-bold ph-x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SLIDE-OVER STUDIO SETUP & TUNING DRAWER                   -->
+  <!-- ========================================================= -->
+  <div id="drawerBackdrop" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs transition-opacity">
+    <aside id="studioDrawer" class="glass-drawer ml-auto w-full max-w-md h-full p-6 flex flex-col justify-between overflow-y-auto">
+
+      <div class="space-y-6">
+        <!-- Drawer Header -->
+        <div class="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+          <div>
+            <h2 class="font-display text-lg font-bold text-white">Studio Setup &amp; Tuning</h2>
+            <p class="text-xs text-white/50">One-time Spotify link &amp; Marshall room calibration</p>
+          </div>
+          <button id="btnCloseDrawer" type="button"
+            class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/15 flex items-center justify-center text-white/80">
+            <i class="ph-bold ph-x text-lg"></i>
+          </button>
+        </div>
+
+        <!-- SECTION 1: SPOTIFY ONE-TIME PERSISTENT LINK -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <i class="ph-fill ph-spotify-logo text-2xl text-skyCyan"></i>
+              <div>
+                <p id="spStatusHeading" class="text-sm font-bold text-white">Spotify Not Linked Yet</p>
+                <p id="spStatusSub" class="text-[11px] text-white/55">Link once — auto-renews token forever on this iPad</p>
+              </div>
+            </div>
+            <button id="btnDisconnectSpotify" type="button"
+              class="hidden px-3 py-1.5 rounded-lg bg-neonCoral/15 border border-neonCoral/40 text-neonCoral text-xs font-semibold">
+              Unlink
+            </button>
+          </div>
+
+          <!-- Collapsible Setup Inputs (Auto-collapses once connected) -->
+          <div id="spSetupFields" class="space-y-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
+                1. Redirect URI (Add once in Spotify Dev Dashboard)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="redirectUriField" type="text" readonly
+                  class="flex-1 h-10 px-3 rounded-xl bg-black/50 border border-white/10 text-xs text-white/75 focus:outline-none" />
+                <button id="btnCopyUri" type="button"
+                  class="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white shrink-0">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="clientIdField" class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
+                2. SpotDash / Spotify Client ID (Baked Into App)
+              </label>
+              <input id="clientIdField" type="text" spellcheck="false" autocomplete="off"
+                value="d3c9fd2509e84e9194c240a736b716f2"
+                placeholder="Paste your 32-character Client ID"
+                class="w-full h-11 px-3.5 rounded-xl bg-black/55 border border-white/15 text-sm text-white placeholder-white/25 focus:border-skyCyan focus:outline-none" />
+            </div>
+
+            <button id="btnConnectSpotify" type="button"
+              class="w-full h-11 rounded-xl bg-skyCyan text-obsidian font-bold text-xs tracking-wide uppercase flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(56,189,248,0.28)] active:scale-[0.99] transition-all">
+              <i class="ph-bold ph-link text-base"></i>
+              <span>Link Spotify Account</span>
+            </button>
+
+            <!-- Bake Client ID directly into a standalone HTML file -->
+            <button id="btnExportBakedHtml" type="button"
+              class="w-full h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white/80 flex items-center justify-center gap-2 transition-all">
+              <i class="ph-bold ph-download-simple text-sm text-amberGold"></i>
+              <span>Download Ready-to-Host index.html</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 2: ROOM MIC CALIBRATION -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-white/70">Room Audio Calibration</span>
+            <!-- Live Mini Input Level Meter -->
+            <div class="w-24 h-2 rounded-full bg-white/10 overflow-hidden">
+              <div id="drawerLiveMeter" class="h-full bg-gradient-to-r from-amberGold to-neonCoral transition-[width] duration-75" style="width: 35%;"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-white/70 font-medium">Visual Reactivity (Gain)</span>
+              <span id="gainReadout" class="text-amberGold font-semibold tabular-nums">1.25x</span>
+            </div>
+            <input id="gainRange" type="range" min="0.45" max="2.6" step="0.05" value="1.25" class="w-full" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-white/70 font-medium">Room Noise Floor Gate</span>
+              <span id="gateReadout" class="text-amberGold font-semibold tabular-nums">8%</span>
+            </div>
+            <input id="gateRange" type="range" min="0" max="28" step="1" value="8" class="w-full" />
+          </div>
+        </div>
+
+        <!-- SECTION 3: DEMO PALETTE CRATE (FOR PREVIEW / OFFLINE TESTING) -->
+        <div class="space-y-2.5">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-white/45">
+            Preview Crate (Test Album Palettes)
+          </span>
+          <div id="crateGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- SECTION 4: WALL DISPLAY OPTIONS -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button id="btnToggleWake" type="button"
+            class="h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i class="ph-fill ph-sun text-sm"></i>
+            <span id="wakeText">Awake On</span>
+          </button>
+
+          <button id="btnTogglePinDock" type="button"
+            class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i class="ph-bold ph-push-pin-simple text-sm"></i>
+            <span id="pinDockText">Auto-Hide</span>
+          </button>
+
+          <button id="btnToggleTestTone" type="button"
+            class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i id="testToneIcon" class="ph-bold ph-speaker-slash text-sm"></i>
+            <span id="testToneText">Sim Muted</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-white/40 leading-relaxed pt-6">
+        iPad Wall Tip: Open in Safari → <strong>Share → Add to Home Screen</strong> for zero browser chrome while Spotify streams to Stanmore II.
+      </p>
+    </aside>
+  </div>
+
+  <!-- Offscreen 64x64 Canvas for Album Cover Color Extraction -->
+  <canvas id="paletteProbeCanvas" width="64" height="64" class="hidden"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION ENGINE                                        -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Optional permanent bake-in slot (populated automatically by "Download HTML with Client ID Baked In")
+      /* @CLIENT_ID_SLOT_START@ */
+      const HARDCODED_SPOTIFY_CLIENT_ID = 'd3c9fd2509e84e9194c240a736b716f2';
+      /* @CLIENT_ID_SLOT_END@ */
+
+      // =========================================================
+      // 1. PERSISTENT STORAGE VAULT (LOCALSTORAGE + INDEXEDDB MIRROR)
+      // =========================================================
+      // Mirrors Client ID, Refresh Token, and preferences across both LocalStorage and IndexedDB
+      // so iPadOS Home Screen Web Apps never lose credentials across reboots.
+      const StorageVault = {
+        dbPromise: null,
+
+        openDB() {
+          if (this.dbPromise) return this.dbPromise;
+          this.dbPromise = new Promise((resolve) => {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open('StanmoreWallDB', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('kv')) {
+                db.createObjectStore('kv');
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          });
+          return this.dbPromise;
+        },
+
+        async set(key, value) {
+          const strVal = String(value);
+          try { localStorage.setItem('stanmore_' + key, strVal); } catch (e) {}
+          const db = await this.openDB();
+          if (!db) return;
+          try {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(strVal, key);
+          } catch (e) {}
+        },
+
+        async get(key, fallback = '') {
+          let localVal = null;
+          try { localVal = localStorage.getItem('stanmore_' + key); } catch (e) {}
+          if (localVal !== null && localVal !== '') return localVal;
+
+          const db = await this.openDB();
+          if (!db) return fallback;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction('kv', 'readonly');
+              const req = tx.objectStore('kv').get(key);
+              req.onsuccess = () => {
+                const val = req.result;
+                if (val !== undefined && val !== null && val !== '') {
+                  try { localStorage.setItem('stanmore_' + key, String(val)); } catch (e) {}
+                  resolve(String(val));
+                } else {
+                  resolve(fallback);
+                }
+              };
+              req.onerror = () => resolve(fallback);
+            } catch (e) {
+              resolve(fallback);
+            }
+          });
+        },
+
+        async remove(key) {
+          try { localStorage.removeItem('stanmore_' + key); } catch (e) {}
+          const db = await this.openDB();
+          if (!db) return;
+          try {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').delete(key);
+          } catch (e) {}
+        }
+      };
+
+      // =========================================================
+      // 2. CURATED PREVIEW CRATE (CRISP PROCEDURAL ALBUM SLEEVES)
+      // =========================================================
+      function svgUri(svg) {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+      }
+
+      const DEMO_CRATE = [
+        {
+          title: 'Strange Mercy',
+          artist: 'St. Vincent',
+          context: 'Yessica & Andrew SUPER BLEND',
+          device: 'STANMORE II • Lossless',
+          durationSec: 268,
+          progressSec: 208,
+          fallbackPalette: {
+            primary: [255, 59, 92],     // Warm Neon Coral (harmonizes with LIVE JAZZ sign)
+            secondary: [255, 184, 77],  // Saxophone Neon Gold
+            accent: [242, 237, 228]     // Sculpted Porcelain Cream
+          },
+          coverUri: svgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+              <defs>
+                <radialGradient id="p1" cx="50%" cy="48%" r="58%">
+                  <stop offset="0%" stop-color="#d5cfc4"/>
+                  <stop offset="48%" stop-color="#ece7df"/>
+                  <stop offset="100%" stop-color="#ded8cd"/>
+                </radialGradient>
+                <radialGradient id="h1" cx="48%" cy="50%" r="31%">
+                  <stop offset="0%" stop-color="#dad4c9"/>
+                  <stop offset="66%" stop-color="#b4ac9e"/>
+                  <stop offset="92%" stop-color="#f7f4ee"/>
+                  <stop offset="100%" stop-color="#e5dfd5"/>
+                </radialGradient>
+              </defs>
+              <rect width="600" height="600" fill="url(#p1)"/>
+              <ellipse cx="300" cy="304" rx="134" ry="150" fill="url(#h1)"/>
+              <path d="M212,208 Q300,174 388,210" fill="none" stroke="#ffffff" stroke-width="4.5" opacity="0.65"/>
+              <path d="M218,402 Q300,440 382,400" fill="none" stroke="#9b9385" stroke-width="5.5" opacity="0.4"/>
+              <text x="300" y="94" text-anchor="middle" fill="#292725" font-family="Plus Jakarta Sans, DM Sans, sans-serif" font-size="35" font-weight="500" letter-spacing="14">ST. VINCENT</text>
+              <text x="300" y="534" text-anchor="middle" fill="#3a3734" font-family="Plus Jakarta Sans, DM Sans, sans-serif" font-size="25" font-weight="500" letter-spacing="11">STRANGE MERCY</text>
+            </svg>
+          `)
+        },
+        {
+          title: 'Blue in Green',
+          artist: 'Miles Davis',
+          context: 'Late Night Vinyl Lounge',
+          device: 'STANMORE II • Lossless',
+          durationSec: 337,
+          progressSec: 118,
+          fallbackPalette: {
+            primary: [255, 168, 52],
+            secondary: [255, 68, 56],
+            accent: [255, 228, 180]
+          },
+          coverUri: svgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+              <defs>
+                <linearGradient id="b2" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#140c08"/>
+                  <stop offset="55%" stop-color="#2e1309"/>
+                  <stop offset="100%" stop-color="#09070a"/>
+                </linearGradient>
+                <radialGradient id="g2" cx="56%" cy="46%" r="48%">
+                  <stop offset="0%" stop-color="#FFB84D"/>
+                  <stop offset="56%" stop-color="#FF4438"/>
+                  <stop offset="100%" stop-color="transparent"/>
+                </radialGradient>
+              </defs>
+              <rect width="600" height="600" fill="url(#b2)"/>
+              <circle cx="336" cy="280" r="210" fill="url(#g2)" opacity="0.86"/>
+              <circle cx="242" cy="336" r="118" fill="none" stroke="#FFE4B4" stroke-width="2.5" opacity="0.45"/>
+              <text x="58" y="102" fill="#FFE4B4" font-family="Plus Jakarta Sans, sans-serif" font-size="38" font-weight="800" letter-spacing="3">BLUE NOTE</text>
+              <text x="58" y="142" fill="#FFB84D" font-family="DM Sans, sans-serif" font-size="20" font-weight="600" letter-spacing="6">STANMORE SESSIONS</text>
+            </svg>
+          `)
+        },
+        {
+          title: 'Elixir',
+          artist: 'Tourist',
+          context: 'Sustained Electronic Flow',
+          device: 'STANMORE II • Lossless',
+          durationSec: 304,
+          progressSec: 142,
+          fallbackPalette: {
+            primary: [56, 189, 248],
+            secondary: [168, 85, 247],
+            accent: [255, 84, 158]
+          },
+          coverUri: svgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+              <defs>
+                <linearGradient id="b3" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#071226"/>
+                  <stop offset="52%" stop-color="#1b0f3e"/>
+                  <stop offset="100%" stop-color="#05060b"/>
+                </linearGradient>
+                <linearGradient id="r3" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#38BDF8"/>
+                  <stop offset="52%" stop-color="#A855F7"/>
+                  <stop offset="100%" stop-color="#FF549E"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="600" fill="url(#b3)"/>
+              <circle cx="300" cy="295" r="168" fill="none" stroke="url(#r3)" stroke-width="24"/>
+              <circle cx="300" cy="295" r="96" fill="#38BDF8" opacity="0.18"/>
+              <text x="300" y="532" text-anchor="middle" fill="#E0F2FE" font-family="Plus Jakarta Sans, sans-serif" font-size="28" font-weight="700" letter-spacing="10">TOURIST</text>
+            </svg>
+          `)
+        },
+        {
+          title: 'First Day of My Life',
+          artist: 'Bright Eyes',
+          context: 'Sunday Morning Vinyl',
+          device: 'STANMORE II • Lossless',
+          durationSec: 188,
+          progressSec: 94,
+          fallbackPalette: {
+            primary: [245, 132, 42],
+            secondary: [252, 202, 70],
+            accent: [254, 232, 198]
+          },
+          coverUri: svgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+              <defs>
+                <linearGradient id="s4" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2b1109"/>
+                  <stop offset="60%" stop-color="#9a3412"/>
+                  <stop offset="100%" stop-color="#ea580c"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="600" fill="url(#s4)"/>
+              <circle cx="300" cy="285" r="122" fill="#FDE047" opacity="0.92"/>
+              <path d="M0,408 Q160,348 310,412 T600,392 L600,600 L0,600 Z" fill="#361106"/>
+              <path d="M0,468 Q210,418 410,472 T600,458 L600,600 L0,600 Z" fill="#170703"/>
+              <text x="300" y="98" text-anchor="middle" fill="#FEF3C7" font-family="Plus Jakarta Sans, sans-serif" font-size="28" font-weight="700" letter-spacing="9">WIDE AWAKE</text>
+            </svg>
+          `)
+        }
+      ];
+
+      // =========================================================
+      // 3. APPLICATION STATE
+      // =========================================================
+      const MODE_LABELS = {
+        vinyl: 'Studio Vinyl',
+        vu: 'Lounge VU',
+        flow: 'Neon Flow'
+      };
+
+      const state = {
+        mode: 'vinyl',
+        modesOrder: ['vinyl', 'vu', 'flow'],
+        audioSource: 'sim',       // 'sim' | 'mic'
+        simAudible: false,
+        isPlaying: true,
+        gain: 1.25,
+        noiseGate: 0.08,
+        dockPinned: false,
+        dockTimer: null,
+        toastTimer: null,
+        wakeLock: null,
+
+        crateIndex: 0,
+        track: { ...DEMO_CRATE[0] },
+        lastSecondTick: performance.now(),
+
+        // Smooth RGB Palette Interpolation
+        palette: {
+          p: [255, 59, 92],
+          s: [255, 184, 77],
+          a: [242, 237, 228],
+          targetP: [255, 59, 92],
+          targetS: [255, 184, 77],
+          targetA: [242, 237, 228]
+        },
+
+        // Real-Time Audio Buffers
+        fftBins: new Float32Array(64),
+        peakBins: new Float32Array(64),
+        waveData: new Float32Array(256),
+        bass: 0,
+        mid: 0,
+        treble: 0,
+        rmsL: 0,
+        rmsR: 0,
+        needleL: 0,
+        needleR: 0,
+        vinylAngle: 0,
+
+        // Web Audio Nodes
+        audioCtx: null,
+        analyser: null,
+        micStream: null,
+        micFreqData: null,
+        micTimeData: null,
+        simInterval: null,
+        simStep: 0,
+
+        // Silk Ribbon Particles for Flow Mode
+        ribbons: [],
+
+        // Spotify PKCE State
+        spotify: {
+          connected: false,
+          clientId: HARDCODED_SPOTIFY_CLIENT_ID || '',
+          accessToken: '',
+          refreshToken: '',
+          expiresAt: 0,
+          pollTimer: null,
+          lastCoverUrl: '',
+          contextCache: {}
+        }
+      };
+
+      // =========================================================
+      // 4. DOM REFERENCES & RETINA CANVAS SETUP
+      // =========================================================
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      const underShelfGlow = document.getElementById('underShelfGlow');
+
+      const stageVinyl = document.getElementById('stageVinyl');
+      const stageVuBar = document.getElementById('stageVuBar');
+      const stageFlowPlaque = document.getElementById('stageFlowPlaque');
+      const vinylUnitWrapper = document.getElementById('vinylUnitWrapper');
+      const vinylBassScale = document.getElementById('vinylBassScale');
+      const vinylRotor = document.getElementById('vinylRotor');
+      const controlDock = document.getElementById('controlDock');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function initFlowRibbons() {
+        const count = Math.min(115, Math.max(70, Math.floor((viewW * viewH) / 14000)));
+        state.ribbons = [];
+        for (let i = 0; i < count; i++) {
+          const x = Math.random() * viewW;
+          const y = Math.random() * viewH;
+          state.ribbons.push({
+            x,
+            y,
+            trail: Array.from({ length: 7 }, () => ({ x, y })),
+            width: 1.3 + Math.random() * 2.4,
+            speed: 0.75 + Math.random() * 0.65,
+            colorMix: Math.random()
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, viewW, viewH);
+        initFlowRibbons();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================
+      // 5. DYNAMIC ALBUM PALETTE EXTRACTION
+      // =========================================================
+      const probeCanvas = document.getElementById('paletteProbeCanvas');
+      const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
+      function boostColorForOled(r, g, b, minL = 0.48) {
+        let nr = r / 255, ng = g / 255, nb = b / 255;
+        const max = Math.max(nr, ng, nb), min = Math.min(nr, ng, nb);
+        let h = 0, s = 0, l = (max + min) / 2;
+
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case nr: h = (ng - nb) / d + (ng < nb ? 6 : 0); break;
+            case ng: h = (nb - nr) / d + 2; break;
+            case nb: h = (nr - ng) / d + 4; break;
+          }
+          h /= 6;
+        }
+
+        // Porcelain / Monochrome covers (like Strange Mercy) gracefully inherit warm LIVE JAZZ coral & gold
+        if (s < 0.14) return null;
+
+        s = Math.min(1, Math.max(s * 1.28, 0.68));
+        l = Math.min(0.70, Math.max(l, minL));
+
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        return [
+          Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+          Math.round(hue2rgb(p, q, h) * 255),
+          Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+        ];
+      }
+
+      function extractCoverPalette(img, fallback) {
+        try {
+          probeCtx.clearRect(0, 0, 64, 64);
+          probeCtx.drawImage(img, 0, 0, 64, 64);
+          const data = probeCtx.getImageData(0, 0, 64, 64).data;
+          const samples = [];
+
+          for (let i = 0; i < data.length; i += 16) {
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if (a < 180) continue;
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum < 20) continue;
+            samples.push([r, g, b, lum]);
+          }
+
+          if (samples.length < 8) throw new Error('Low pixel count');
+
+          samples.sort((a, b) => {
+            const sa = Math.max(a[0], a[1], a[2]) - Math.min(a[0], a[1], a[2]);
+            const sb = Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]);
+            return sb - sa;
+          });
+
+          const c1 = samples[Math.floor(samples.length * 0.06)];
+          const c2 = samples[Math.floor(samples.length * 0.36)];
+          const brightest = samples.reduce((best, cur) => (cur[3] > best[3] ? cur : best), samples[0]);
+
+          const pBoost = boostColorForOled(c1[0], c1[1], c1[2], 0.52);
+          const sBoost = boostColorForOled(c2[0], c2[1], c2[2], 0.56);
+
+          if (!pBoost) {
+            state.palette.targetP = fallback ? [...fallback.primary] : [255, 59, 92];
+            state.palette.targetS = fallback ? [...fallback.secondary] : [255, 184, 77];
+            state.palette.targetA = [brightest[0], brightest[1], brightest[2]];
+          } else {
+            state.palette.targetP = pBoost;
+            state.palette.targetS = sBoost || [255, 184, 77];
+            state.palette.targetA = [brightest[0], brightest[1], brightest[2]];
+          }
+        } catch (e) {
+          if (fallback) {
+            state.palette.targetP = [...fallback.primary];
+            state.palette.targetS = [...fallback.secondary];
+            state.palette.targetA = [...fallback.accent];
+          }
+        }
+      }
+
+      function syncTrackMetadataDOM() {
+        const t = state.track;
+
+        // Mode 1: Vinyl Editorial Stage
+        document.getElementById('vinylContextText').textContent = t.context;
+        document.getElementById('vinylTitleText').textContent = t.title;
+        document.getElementById('vinylArtistText').textContent = t.artist;
+
+        // Mode 2: Lounge VU Bottom Bar
+        document.getElementById('vuContextText').textContent = t.context;
+        document.getElementById('vuTitleText').textContent = t.title;
+        document.getElementById('vuArtistText').textContent = t.artist;
+
+        // Mode 3: Flow Plaque
+        document.getElementById('flowTitleText').textContent = t.title;
+        document.getElementById('flowArtistText').textContent = t.artist;
+
+        document.querySelectorAll('.js-device-name').forEach(el => {
+          el.textContent = t.device;
+        });
+
+        updateProgressDOM();
+      }
+
+      function loadTrackArtworkAndApply(trackObj) {
+        state.track = { ...trackObj };
+        syncTrackMetadataDOM();
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          document.getElementById('vinylSleeveArt').src = trackObj.coverUri;
+          document.getElementById('vinylLabelArt').src = trackObj.coverUri;
+          document.getElementById('vuAlbumArt').src = trackObj.coverUri;
+          document.getElementById('flowAlbumArt').src = trackObj.coverUri;
+          extractCoverPalette(img, trackObj.fallbackPalette);
+        };
+        img.onerror = () => {
+          const fallbackUri = DEMO_CRATE[0].coverUri;
+          document.getElementById('vinylSleeveArt').src = fallbackUri;
+          document.getElementById('vinylLabelArt').src = fallbackUri;
+          document.getElementById('vuAlbumArt').src = fallbackUri;
+          document.getElementById('flowAlbumArt').src = fallbackUri;
+        };
+        img.src = trackObj.coverUri;
+        highlightActiveCrateCard();
+      }
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      function updateProgressDOM() {
+        const curStr = formatClock(state.track.progressSec);
+        const durStr = formatClock(state.track.durationSec);
+        const pct = state.track.durationSec > 0
+          ? Math.min(100, (state.track.progressSec / state.track.durationSec) * 100)
+          : 0;
+
+        document.querySelectorAll('.js-time-current').forEach(el => { el.textContent = curStr; });
+        document.querySelectorAll('.js-time-duration').forEach(el => { el.textContent = durStr; });
+
+        const widthCss = pct.toFixed(2) + '%';
+        document.getElementById('vinylProgressFill').style.width = widthCss;
+        document.getElementById('vuProgressFill').style.width = widthCss;
+        document.getElementById('flowProgressFill').style.width = widthCss;
+      }
+
+      // =========================================================
+      // 6. AUDIO ENGINE: SIMULATED GROOVE & LIVE ROOM MICROPHONE
+      // =========================================================
+      function stepSimulatedAudio(tSec) {
+        if (!state.isPlaying) {
+          for (let i = 0; i < 64; i++) {
+            state.fftBins[i] *= 0.88;
+            state.peakBins[i] = Math.max(state.fftBins[i], state.peakBins[i] * 0.96);
+          }
+          for (let i = 0; i < 256; i++) state.waveData[i] *= 0.85;
+          state.bass *= 0.88;
+          state.mid *= 0.88;
+          state.treble *= 0.88;
+          state.rmsL *= 0.88;
+          state.rmsR *= 0.88;
+          return;
+        }
+
+        const bpm = 114;
+        const beat = (tSec * bpm) / 60;
+        const phase = beat % 1;
+        const barPos = beat % 4;
+
+        const kick = Math.pow(Math.max(0, 1 - phase * 3.3), 2.3);
+        const syncopatedKick = (barPos > 2.5 && barPos < 3.0)
+          ? Math.pow(Math.max(0, 1 - ((barPos - 2.5) * 2) * 3.5), 2.5) * 0.6
+          : 0;
+        const isSnare = (Math.floor(barPos) === 1 || Math.floor(barPos) === 3);
+        const snare = isSnare ? Math.pow(Math.max(0, 1 - phase * 4.0), 2.0) : 0;
+        const hat = Math.pow(Math.max(0, 1 - ((beat * 2) % 1) * 5.0), 2.5) * 0.52;
+
+        const bassLine = 0.34 + 0.24 * Math.sin(tSec * 2.3) + 0.14 * Math.cos(tSec * 3.7);
+        const chordSwell = 0.32 + 0.26 * Math.sin(tSec * 1.6 + 0.9) * Math.sin(tSec * 0.6);
+
+        let bSum = 0, mSum = 0, tSum = 0;
+
+        for (let i = 0; i < 64; i++) {
+          const norm = i / 63;
+          let v = 0;
+          if (i < 10) {
+            const shape = Math.exp(-Math.pow((i - 3) / 4.2, 2));
+            v = (kick * 0.9 + syncopatedKick + bassLine * 0.5) * shape;
+          } else if (i < 34) {
+            const w1 = 0.5 + 0.5 * Math.sin(i * 0.36 - tSec * 4.5);
+            const w2 = 0.5 + 0.5 * Math.cos(i * 0.21 + tSec * 2.9);
+            v = chordSwell * 0.64 * w1 + snare * 0.65 * w2 + 0.1;
+          } else {
+            const air = 0.5 + 0.5 * Math.sin(i * 0.8 + tSec * 10.5);
+            v = (hat * 0.7 + snare * 0.45 * air + 0.06 * air) * (1 - norm * 0.34);
+          }
+
+          v = Math.min(1.0, Math.max(0.015, v * state.gain));
+          const k = v > state.fftBins[i] ? 0.5 : 0.17;
+          state.fftBins[i] += (v - state.fftBins[i]) * k;
+          state.peakBins[i] = Math.max(state.fftBins[i], state.peakBins[i] - 0.007);
+
+          if (i < 10) bSum += state.fftBins[i];
+          else if (i < 34) mSum += state.fftBins[i];
+          else tSum += state.fftBins[i];
+        }
+
+        state.bass = Math.min(1.25, bSum / 10);
+        state.mid = Math.min(1.15, mSum / 24);
+        state.treble = Math.min(1.15, tSum / 30);
+
+        const amp = 0.2 + state.bass * 0.5 + state.mid * 0.26;
+        for (let i = 0; i < 256; i++) {
+          const p = (i / 255) * Math.PI * 2;
+          const taper = Math.sin((i / 255) * Math.PI);
+          state.waveData[i] = (
+            Math.sin(p * 2.2 - tSec * 8.5) * 0.58 +
+            Math.sin(p * (6 + snare * 4) + tSec * 14.0) * 0.28 * (0.35 + state.mid) +
+            Math.sin(p * 16 - tSec * 21.0) * 0.14 * state.treble
+          ) * amp * taper;
+        }
+
+        state.rmsL = Math.min(1, state.bass * 0.56 + state.mid * 0.36 + snare * 0.16);
+        state.rmsR = Math.min(1, state.bass * 0.52 + state.mid * 0.34 + state.treble * 0.24);
+      }
+
+      async function enableLiveMic() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Microphone unavailable in embedded preview');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') await state.audioCtx.resume();
+
+          const src = state.audioCtx.createMediaStreamSource(stream);
+          const analyser = state.audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.8;
+          src.connect(analyser);
+
+          state.micStream = stream;
+          state.analyser = analyser;
+          state.micFreqData = new Uint8Array(analyser.frequencyBinCount);
+          state.micTimeData = new Uint8Array(analyser.fftSize);
+          state.audioSource = 'mic';
+
+          if (state.simAudible) toggleSimTestTone();
+          syncAudioToggleUI();
+        } catch (err) {
+          state.audioSource = 'sim';
+          syncAudioToggleUI();
+          showNotice(
+            'Open in iPad Safari for Live Room Mic',
+            'Preview frames block hardware mic access. Once opened directly in Safari on your wall iPad, Room Mic listens to your Stanmore II live at 60fps.'
+          );
+        }
+      }
+
+      function disableLiveMic() {
+        if (state.micStream) {
+          state.micStream.getTracks().forEach(t => t.stop());
+          state.micStream = null;
+        }
+        state.audioSource = 'sim';
+        syncAudioToggleUI();
+      }
+
+      function stepLiveMicAudio() {
+        if (!state.analyser || !state.micFreqData) return;
+
+        state.analyser.getByteFrequencyData(state.micFreqData);
+        state.analyser.getByteTimeDomainData(state.micTimeData);
+
+        const gate = state.noiseGate;
+        let bSum = 0, mSum = 0, tSum = 0;
+
+        for (let i = 0; i < 64; i++) {
+          const b0 = Math.floor(Math.pow(i / 64, 1.75) * 360);
+          const b1 = Math.max(b0 + 1, Math.floor(Math.pow((i + 1) / 64, 1.75) * 360));
+          let sum = 0;
+          for (let b = b0; b < b1; b++) sum += state.micFreqData[b] / 255;
+          let v = sum / (b1 - b0);
+          v = v < gate ? 0 : (v - gate) / (1 - gate);
+          v = Math.min(1.0, v * state.gain);
+
+          const k = v > state.fftBins[i] ? 0.56 : 0.2;
+          state.fftBins[i] += (v - state.fftBins[i]) * k;
+          state.peakBins[i] = Math.max(state.fftBins[i], state.peakBins[i] - 0.007);
+
+          if (i < 10) bSum += state.fftBins[i];
+          else if (i < 34) mSum += state.fftBins[i];
+          else tSum += state.fftBins[i];
+        }
+
+        state.bass = Math.min(1.25, bSum / 10);
+        state.mid = Math.min(1.15, mSum / 24);
+        state.treble = Math.min(1.15, tSum / 30);
+
+        let sqL = 0, sqR = 0;
+        for (let i = 0; i < 256; i++) {
+          const sample = ((state.micTimeData[i * 4] || 128) - 128) / 128;
+          const taper = Math.sin((i / 255) * Math.PI);
+          state.waveData[i] = sample * state.gain * taper;
+          if (i % 2 === 0) sqL += sample * sample;
+          else sqR += sample * sample;
+        }
+
+        state.rmsL = Math.min(1, Math.sqrt(sqL / 128) * state.gain * 2.35);
+        state.rmsR = Math.min(1, Math.sqrt(sqR / 128) * state.gain * 2.25 + state.treble * 0.1);
+      }
+
+      function syncAudioToggleUI() {
+        const btn = document.getElementById('btnAudioToggle');
+        const icon = document.getElementById('audioToggleIcon');
+        const label = document.getElementById('audioToggleLabel');
+
+        if (state.audioSource === 'mic') {
+          btn.className = 'min-h-[42px] px-3.5 rounded-full bg-neonCoral/20 border border-neonCoral/60 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap shadow-[0_0_18px_rgba(255,59,92,0.3)]';
+          icon.className = 'ph-fill ph-microphone text-sm text-neonCoral animate-pulse';
+          label.textContent = 'Room Mic Live';
+        } else {
+          btn.className = 'min-h-[42px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap';
+          icon.className = 'ph-bold ph-waveform text-sm text-amberGold';
+          label.textContent = 'Sim Audio';
+        }
+      }
+
+      function toggleSimTestTone() {
+        state.simAudible = !state.simAudible;
+        const btn = document.getElementById('btnToggleTestTone');
+        const icon = document.getElementById('testToneIcon');
+        const txt = document.getElementById('testToneText');
+
+        if (state.simAudible) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+          btn.className = 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5';
+          icon.className = 'ph-fill ph-speaker-high text-sm';
+          txt.textContent = 'Sim Sound';
+
+          if (state.simInterval) clearInterval(state.simInterval);
+          const notes = [110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98.0];
+          state.simInterval = setInterval(() => {
+            if (!state.simAudible || !state.isPlaying || state.audioSource !== 'sim' || !state.audioCtx) return;
+            const now = state.audioCtx.currentTime;
+            const step = state.simStep++ % 8;
+
+            if (step % 2 === 0) {
+              const kick = state.audioCtx.createOscillator();
+              const kg = state.audioCtx.createGain();
+              kick.type = 'sine';
+              kick.frequency.setValueAtTime(120, now);
+              kick.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+              kg.gain.setValueAtTime(0.16, now);
+              kg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              kick.connect(kg).connect(state.audioCtx.destination);
+              kick.start(now);
+              kick.stop(now + 0.19);
+            }
+
+            const bass = state.audioCtx.createOscillator();
+            const bg = state.audioCtx.createGain();
+            bass.type = 'triangle';
+            bass.frequency.setValueAtTime(notes[step], now);
+            bg.gain.setValueAtTime(0.06, now);
+            bg.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+            bass.connect(bg).connect(state.audioCtx.destination);
+            bass.start(now);
+            bass.stop(now + 0.24);
+          }, (60 / 114 / 2) * 1000);
+        } else {
+          btn.className = 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
+          icon.className = 'ph-bold ph-speaker-slash text-sm';
+          txt.textContent = 'Sim Muted';
+          if (state.simInterval) {
+            clearInterval(state.simInterval);
+            state.simInterval = null;
+          }
+        }
+      }
+
+      // =========================================================
+      // 7. GALLERY-GRADE 60FPS CANVAS RENDERERS
+      // =========================================================
+      function lerpRgb(cur, target, t) {
+        cur[0] += (target[0] - cur[0]) * t;
+        cur[1] += (target[1] - cur[1]) * t;
+        cur[2] += (target[2] - cur[2]) * t;
+      }
+
+      function rgba(rgb, alpha) {
+        return `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
+      }
+
+      // Draws a seamlessly closed C1-smooth curve through circular control points (zero polygon corners)
+      function strokeSmoothClosedLoop(pts) {
+        const len = pts.length;
+        if (len < 3) return;
+        const firstMidX = (pts[0].x + pts[1].x) * 0.5;
+        const firstMidY = (pts[0].y + pts[1].y) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(firstMidX, firstMidY);
+        for (let i = 1; i <= len; i++) {
+          const curr = pts[i % len];
+          const next = pts[(i + 1) % len];
+          const midX = (curr.x + next.x) * 0.5;
+          const midY = (curr.y + next.y) * 0.5;
+          ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // ---------------------------------------------------------
+      // MODE 1: STUDIO VINYL + SILK REACTIVE AURORA HALO
+      // ---------------------------------------------------------
+      function renderVinylBackdrop(tSec, dt) {
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Anchor the reactive aurora behind the sleeve/record column on wide screens, or upper-center on portrait
+        const isWide = viewW >= 1024;
+        const anchorX = isWide ? viewW * 0.31 : viewW * 0.5;
+        const anchorY = isWide ? viewH * 0.5 : viewH * 0.35;
+        const baseR = Math.min(viewW, viewH) * (isWide ? 0.27 : 0.23);
+
+        const p = state.palette.p;
+        const s = state.palette.s;
+        const a = state.palette.a;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        // 1. Volumetric Breathing Light Clouds
+        for (let i = 0; i < 3; i++) {
+          const ang = tSec * (0.26 + i * 0.11) + i * 2.09;
+          const drift = 24 + i * 14;
+          const ox = anchorX + Math.cos(ang) * drift;
+          const oy = anchorY + Math.sin(ang * 0.85) * drift;
+          const rad = baseR * (1.75 + i * 0.32) + state.bass * 52;
+          const col = i === 0 ? p : (i === 1 ? s : a);
+
+          const g = ctx.createRadialGradient(ox, oy, baseR * 0.2, ox, oy, rad);
+          g.addColorStop(0, rgba(col, 0.24 + state.bass * 0.15));
+          g.addColorStop(0.5, rgba(col, 0.08 + state.mid * 0.05));
+          g.addColorStop(1, 'rgba(5, 5, 7, 0)');
+
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(ox, oy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Silk Bezier Frequency Contour Halos Around Artwork
+        const nodes = 40;
+        for (let ring = 0; ring < 2; ring++) {
+          const pts = [];
+          const col = ring === 0 ? p : s;
+          for (let i = 0; i < nodes; i++) {
+            const theta = (i / nodes) * Math.PI * 2;
+            const bin = Math.floor(Math.abs(Math.sin(theta * 2)) * 44);
+            const energy = state.fftBins[bin] || 0;
+            const fluid =
+              Math.sin(theta * 4 + tSec * 2.6 + ring * 1.3) * (8 + state.mid * 18) +
+              Math.cos(theta * 3 - tSec * 2.0) * (7 + state.bass * 22);
+
+            const r = baseR * (1.02 + ring * 0.11) + energy * (44 + ring * 18) + fluid;
+            pts.push({
+              x: anchorX + Math.cos(theta) * r,
+              y: anchorY + Math.sin(theta) * r
+            });
+          }
+
+          ctx.strokeStyle = rgba(col, ring === 0 ? 0.52 : 0.30);
+          ctx.lineWidth = ring === 0 ? 2.2 : 1.4;
+          ctx.shadowColor = rgba(col, 0.75);
+          ctx.shadowBlur = 22;
+          strokeSmoothClosedLoop(pts);
+        }
+
+        ctx.restore();
+
+        // 3. Authentic 33⅓ RPM Vinyl Rotation (200 deg/sec) & Micro Sub-Bass Thump
+        if (state.isPlaying) {
+          state.vinylAngle = (state.vinylAngle + dt * 200) % 360;
+        }
+        const thump = 1 + state.bass * 0.024;
+        vinylRotor.style.transform = `rotate(${state.vinylAngle.toFixed(2)}deg)`;
+        vinylBassScale.style.transform = `translateY(-50%) scale(${thump.toFixed(4)})`;
+      }
+
+      // ---------------------------------------------------------
+      // MODE 2: PRECISION LOUNGE ANALOG VU + SILK SPECTRUM
+      // ---------------------------------------------------------
+      function drawPrecisionVuMeter(x, y, w, h, value, title, pCol, sCol) {
+        ctx.save();
+
+        // Anodized Outer Bezel
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 20);
+        ctx.fillStyle = 'rgba(13, 13, 18, 0.9)';
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.stroke();
+
+        // Recessed Inner Warm Backlit Dial Window
+        const pad = 8;
+        const ix = x + pad, iy = y + pad, iw = w - pad * 2, ih = h - pad * 2;
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, iw, ih, 14);
+        ctx.fillStyle = '#0c0b10';
+        ctx.fill();
+        ctx.clip();
+
+        // Warm Marshall/McIntosh Amber Phosphor Backlight
+        const pivotX = x + w * 0.5;
+        const pivotY = y + h * 0.90;
+        const lamp = ctx.createRadialGradient(pivotX, pivotY - ih * 0.25, 8, pivotX, pivotY - ih * 0.15, iw * 0.62);
+        lamp.addColorStop(0, rgba(sCol, 0.22 + value * 0.12));
+        lamp.addColorStop(0.58, rgba(pCol, 0.07));
+        lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = lamp;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        const arcR = Math.min(iw * 0.43, ih * 0.76);
+        const aStart = -Math.PI * 0.77;
+        const aEnd = -Math.PI * 0.23;
+        const aZero = aStart + (aEnd - aStart) * 0.73;
+
+        // Warm Normal Scale Arc (-20 to 0 dB)
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, arcR, aStart, aZero);
+        ctx.strokeStyle = 'rgba(255, 184, 77, 0.68)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Overdrive Peak Zone Arc (0 to +3 dB)
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, arcR, aZero + 0.018, aEnd);
+        ctx.strokeStyle = '#FF3B5C';
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = '#FF3B5C';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Precision Scale Ticks & Typography
+        const ticks = [
+          { t: 0.00, label: '-20' },
+          { t: 0.24, label: '-10' },
+          { t: 0.42, label: '-7' },
+          { t: 0.55, label: '-5' },
+          { t: 0.65, label: '-3' },
+          { t: 0.73, label: '0' },
+          { t: 0.87, label: '+2' },
+          { t: 1.00, label: '+3' }
+        ];
+
+        ctx.font = '600 10.5px "DM Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ticks.forEach(tk => {
+          const a = aStart + (aEnd - aStart) * tk.t;
+          const hot = tk.t >= 0.73;
+          const r0 = arcR - 8;
+          const r1 = arcR + 3;
+          const rl = arcR - 20;
+
+          ctx.beginPath();
+          ctx.moveTo(pivotX + Math.cos(a) * r0, pivotY + Math.sin(a) * r0);
+          ctx.lineTo(pivotX + Math.cos(a) * r1, pivotY + Math.sin(a) * r1);
+          ctx.strokeStyle = hot ? '#FF3B5C' : 'rgba(255, 255, 255, 0.52)';
+          ctx.lineWidth = tk.t === 0.73 ? 2.2 : 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = hot ? '#FF3B5C' : 'rgba(255, 255, 255, 0.70)';
+          ctx.fillText(tk.label, pivotX + Math.cos(a) * rl, pivotY + Math.sin(a) * rl);
+        });
+
+        // Subtle VU Watermark
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+        ctx.fillText('VU', pivotX, pivotY - arcR * 0.42);
+
+        // Channel Header & Diamond Peak Lamp
+        ctx.font = '700 10.5px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.fillText(title, ix + 14, iy + 18);
+
+        const peaking = value > 0.74;
+        const lx = ix + iw - 18, ly = iy + 18;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = peaking ? '#FF3B5C' : 'rgba(255, 184, 77, 0.45)';
+        ctx.fillText(peaking ? 'PEAK' : 'dB', lx - 11, ly);
+
+        ctx.beginPath();
+        if (peaking) {
+          ctx.moveTo(lx, ly - 5);
+          ctx.lineTo(lx + 5, ly);
+          ctx.lineTo(lx, ly + 5);
+          ctx.lineTo(lx - 5, ly);
+          ctx.closePath();
+          ctx.fillStyle = '#FF3B5C';
+          ctx.shadowColor = '#FF3B5C';
+          ctx.shadowBlur = 12;
+          ctx.fill();
+        } else {
+          ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 184, 77, 0.55)';
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // Spring-Damped Ballistic Needle
+        const clamped = Math.min(1.03, Math.max(0, value));
+        const nAng = aStart + (aEnd - aStart) * clamped;
+        const nLen = arcR + 8;
+
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(pivotX + Math.cos(nAng) * nLen, pivotY + Math.sin(nAng) * nLen);
+        ctx.strokeStyle = '#FFB84D';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(255, 59, 92, 0.75)';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Machined Pivot Cap
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#181820';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#FFB84D';
+        ctx.stroke();
+
+        // Diagonal Glass Bezel Reflection
+        const sheen = ctx.createLinearGradient(ix, iy, ix + iw * 0.4, iy + ih);
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
+        sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.01)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        ctx.restore();
+      }
+
+      function renderLoungeVuMode() {
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const p = state.palette.p;
+        const s = state.palette.s;
+
+        const targetL = Math.min(1, Math.pow(state.rmsL, 0.76));
+        const targetR = Math.min(1, Math.pow(state.rmsR, 0.76));
+        state.needleL += (targetL - state.needleL) * (targetL > state.needleL ? 0.34 : 0.10);
+        state.needleR += (targetR - state.needleR) * (targetR > state.needleR ? 0.34 : 0.10);
+
+        const padX = Math.max(24, viewW * 0.08);
+        const topY = Math.max(76, viewH * 0.11);
+        const gap = 20;
+        const maxPairW = Math.min(820, viewW - padX * 2);
+        const meterW = (maxPairW - gap) * 0.5;
+        const meterH = Math.min(215, Math.max(135, viewH * 0.28));
+        const startX = (viewW - maxPairW) * 0.5;
+
+        // 1. Twin Studio VU Meters
+        drawPrecisionVuMeter(startX, topY, meterW, meterH, state.needleL, 'LEFT • STANMORE', p, s);
+        drawPrecisionVuMeter(startX + meterW + gap, topY, meterW, meterH, state.needleR, 'RIGHT • STANMORE', p, s);
+
+        // 2. Smooth Stereo Ribbon Wave
+        const waveY = topY + meterH + Math.max(30, viewH * 0.06);
+        const waveAmp = Math.min(48, viewH * 0.075);
+
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < 256; i++) {
+          const x = startX + (i / 255) * maxPairW;
+          const y = waveY + state.waveData[i] * waveAmp;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        const wg = ctx.createLinearGradient(startX, waveY, startX + maxPairW, waveY);
+        wg.addColorStop(0, rgba(s, 0.12));
+        wg.addColorStop(0.25, rgba(s, 0.85));
+        wg.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
+        wg.addColorStop(0.75, rgba(p, 0.85));
+        wg.addColorStop(1, rgba(p, 0.12));
+
+        ctx.strokeStyle = wg;
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = rgba(p, 0.7);
+        ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. 56-Band Silk OLED Spectrum (Cleanly Above Bottom Metadata Bar)
+        const specFloor = viewH - 122;
+        const specTopLimit = waveY + waveAmp + 16;
+        const maxBarH = Math.max(64, specFloor - specTopLimit);
+        const bars = 56;
+        const slot = maxPairW / bars;
+        const barW = Math.max(3, slot * 0.62);
+
+        ctx.save();
+        for (let i = 0; i < bars; i++) {
+          const bin = Math.floor((i / bars) * 56);
+          const v = state.fftBins[bin];
+          const pk = state.peakBins[bin];
+          const bh = Math.max(4, v * maxBarH);
+          const bx = startX + i * slot + (slot - barW) * 0.5;
+          const by = specFloor - bh;
+
+          const bg = ctx.createLinearGradient(bx, specFloor, bx, specFloor - maxBarH);
+          bg.addColorStop(0, rgba(s, 0.88));
+          bg.addColorStop(0.65, rgba(p, 0.94));
+          bg.addColorStop(1, '#ffffff');
+
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, barW, bh, 99);
+          ctx.fill();
+
+          // Subtle OLED Floor Reflection
+          ctx.fillStyle = rgba(s, 0.12);
+          ctx.beginPath();
+          ctx.roundRect(bx, specFloor + 3, barW, Math.min(18, bh * 0.22), 99);
+          ctx.fill();
+
+          // Floating Peak Ember
+          const py = specFloor - Math.max(6, pk * maxBarH) - 4;
+          ctx.fillStyle = '#FFB84D';
+          ctx.fillRect(bx, py, barW, 2);
+        }
+        ctx.restore();
+      }
+
+      // ---------------------------------------------------------
+      // MODE 3: SILK RIBBON & VOLUMETRIC FLOW CANVAS
+      // ---------------------------------------------------------
+      function renderNeonFlowMode(tSec) {
+        ctx.fillStyle = 'rgba(5, 5, 7, 0.15)';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const p = state.palette.p;
+        const s = state.palette.s;
+        const a = state.palette.a;
+
+        const velocity = (1.15 + state.bass * 3.1 + state.mid * 1.4) * (state.isPlaying ? 1 : 0.25);
+        const scale = 0.0022 + state.treble * 0.0012;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Soft Breathing Ambient Core
+        const cx = viewW * (0.5 + Math.sin(tSec * 0.22) * 0.12);
+        const cy = viewH * (0.46 + Math.cos(tSec * 0.18) * 0.10);
+        const coreR = Math.min(viewW, viewH) * (0.40 + state.bass * 0.20);
+        const aura = ctx.createRadialGradient(cx, cy, 12, cx, cy, coreR);
+        aura.addColorStop(0, rgba(p, 0.045 + state.bass * 0.05));
+        aura.addColorStop(0.55, rgba(s, 0.02));
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Multi-Segment Silk Filament Ribbons
+        for (let i = 0; i < state.ribbons.length; i++) {
+          const rb = state.ribbons[i];
+
+          const n1 = Math.sin(rb.x * scale + tSec * 0.65) + Math.cos(rb.y * scale - tSec * 0.52);
+          const n2 = Math.cos((rb.x - rb.y) * scale * 0.65 + tSec * 0.4 + state.mid * 1.5);
+          const angle = (n1 + n2) * Math.PI;
+
+          rb.x += Math.cos(angle) * velocity * rb.speed;
+          rb.y += Math.sin(angle) * velocity * rb.speed;
+
+          if (rb.x < -30 || rb.x > viewW + 30 || rb.y < -30 || rb.y > viewH + 30) {
+            rb.x = Math.random() * viewW;
+            rb.y = Math.random() * viewH;
+            for (let k = 0; k < rb.trail.length; k++) {
+              rb.trail[k].x = rb.x;
+              rb.trail[k].y = rb.y;
+            }
+            continue;
+          }
+
+          rb.trail.pop();
+          rb.trail.unshift({ x: rb.x, y: rb.y });
+
+          const col = rb.colorMix < 0.46 ? p : (rb.colorMix < 0.84 ? s : a);
+          const alpha = Math.min(0.85, 0.20 + state.bass * 0.30 + state.treble * 0.22);
+
+          ctx.beginPath();
+          ctx.moveTo(rb.trail[0].x, rb.trail[0].y);
+          for (let k = 1; k < rb.trail.length - 1; k++) {
+            const mx = (rb.trail[k].x + rb.trail[k + 1].x) * 0.5;
+            const my = (rb.trail[k].y + rb.trail[k + 1].y) * 0.5;
+            ctx.quadraticCurveTo(rb.trail[k].x, rb.trail[k].y, mx, my);
+          }
+          ctx.strokeStyle = rgba(col, alpha);
+          ctx.lineWidth = rb.width * (0.8 + state.bass * 0.65);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================
+      // 8. MASTER 60FPS ANIMATION LOOP
+      // =========================================================
+      let prevTime = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+        const tSec = now / 1000;
+
+        // 1. Local Track Clock Progression
+        if (state.isPlaying && now - state.lastSecondTick >= 1000) {
+          state.lastSecondTick = now;
+          state.track.progressSec = (state.track.progressSec + 1) % Math.max(1, state.track.durationSec + 1);
+          updateProgressDOM();
+        }
+
+        // 2. Smooth Palette Transitions
+        lerpRgb(state.palette.p, state.palette.targetP, 0.045);
+        lerpRgb(state.palette.s, state.palette.targetS, 0.045);
+        lerpRgb(state.palette.a, state.palette.targetA, 0.045);
+
+        const pCss = rgba(state.palette.p, 1);
+        const sCss = rgba(state.palette.s, 1);
+        const gradCss = `linear-gradient(90deg, ${sCss}, ${pCss})`;
+
+        document.getElementById('vinylProgressFill').style.background = gradCss;
+        document.getElementById('vuProgressFill').style.background = gradCss;
+        document.getElementById('flowProgressFill').style.background = gradCss;
+        document.getElementById('vinylAccentDot').style.backgroundColor = sCss;
+        underShelfGlow.style.background =
+          `radial-gradient(ellipse 70% 100% at 50% 100%, ${rgba(state.palette.p, 0.26 + state.bass * 0.14)}, ${rgba(state.palette.s, 0.09)} 55%, transparent 80%)`;
+
+        // 3. Step Audio Analyzer
+        if (state.audioSource === 'mic') stepLiveMicAudio();
+        else stepSimulatedAudio(tSec);
+
+        // Live Calibration Bar inside Drawer
+        const levelPct = Math.min(100, Math.round((state.bass * 0.55 + state.mid * 0.45) * 100));
+        document.getElementById('drawerLiveMeter').style.width = levelPct + '%';
+
+        // 4. Render Active Stage
+        if (state.mode === 'vinyl') renderVinylBackdrop(tSec, dt);
+        else if (state.mode === 'vu') renderLoungeVuMode();
+        else renderNeonFlowMode(tSec);
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================
+      // 9. SPOTIFY OAUTH 2.0 PKCE + PLAYLIST CONTEXT RESOLVER
+      // =========================================================
+      function getCleanRedirectUri() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      function randomVerifier(len) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+        const arr = crypto.getRandomValues(new Uint8Array(len));
+        return Array.from(arr, b => chars[b % chars.length]).join('');
+      }
+
+      async function pkceChallenge(verifier) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+        let bin = '';
+        const bytes = new Uint8Array(digest);
+        for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function normalizeClientId(raw) {
+        const cleaned = (raw || '').trim();
+        return /^[0-9a-f]{32}$/i.test(cleaned) ? cleaned.toLowerCase() : cleaned;
+      }
+
+      async function beginSpotifyAuth() {
+        const clientId = normalizeClientId(document.getElementById('clientIdField').value || HARDCODED_SPOTIFY_CLIENT_ID);
+        if (!clientId) {
+          showNotice('Spotify Client ID Needed', 'Paste your SpotDash / Spotify Developer Client ID once—it stays saved permanently.');
+          return;
+        }
+
+        state.spotify.clientId = clientId;
+        await StorageVault.set('sp_client_id', clientId);
+
+        const verifier = randomVerifier(64);
+        const challenge = await pkceChallenge(verifier);
+        await StorageVault.set('sp_pkce_verifier', verifier);
+
+        const scopes = [
+          'user-read-playback-state',
+          'user-modify-playback-state',
+          'user-read-currently-playing',
+          'playlist-read-private',
+          'playlist-read-collaborative'
+        ].join(' ');
+
+        const params = new URLSearchParams({
+          response_type: 'code',
+          client_id: clientId,
+          scope: scopes,
+          code_challenge_method: 'S256',
+          code_challenge: challenge,
+          redirect_uri: getCleanRedirectUri()
+        });
+
+        window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
+      }
+
+      async function saveTokens(data) {
+        state.spotify.accessToken = data.access_token;
+        state.spotify.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+        await StorageVault.set('sp_access_token', state.spotify.accessToken);
+        await StorageVault.set('sp_expires_at', state.spotify.expiresAt);
+
+        if (data.refresh_token) {
+          state.spotify.refreshToken = data.refresh_token;
+          await StorageVault.set('sp_refresh_token', data.refresh_token);
+        }
+      }
+
+      async function refreshSpotifySession() {
+        if (!state.spotify.refreshToken || !state.spotify.clientId) return false;
+        try {
+          const res = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              grant_type: 'refresh_token',
+              refresh_token: state.spotify.refreshToken,
+              client_id: state.spotify.clientId
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.access_token) {
+            await saveTokens(data);
+            updateSpotifyStatusUI(true);
+            startSpotifyPolling();
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function bootSpotifyAuth() {
+        // Hydrate from triple-persistence (Hardcoded constant -> LocalStorage -> IndexedDB)
+        const storedId = await StorageVault.get('sp_client_id', HARDCODED_SPOTIFY_CLIENT_ID);
+        state.spotify.clientId = normalizeClientId(HARDCODED_SPOTIFY_CLIENT_ID || storedId || '');
+        state.spotify.accessToken = await StorageVault.get('sp_access_token', '');
+        state.spotify.refreshToken = await StorageVault.get('sp_refresh_token', '');
+        state.spotify.expiresAt = Number(await StorageVault.get('sp_expires_at', '0'));
+
+        document.getElementById('clientIdField').value = state.spotify.clientId;
+
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code');
+        const error = params.get('error');
+
+        if (error) {
+          window.history.replaceState({}, document.title, getCleanRedirectUri());
+          showNotice('Spotify Authorization Canceled', error);
+          return;
+        }
+
+        if (code) {
+          const verifier = await StorageVault.get('sp_pkce_verifier', '');
+          window.history.replaceState({}, document.title, getCleanRedirectUri());
+          if (!verifier || !state.spotify.clientId) return;
+
+          try {
+            const res = await fetch('https://accounts.spotify.com/api/token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                client_id: state.spotify.clientId,
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: getCleanRedirectUri(),
+                code_verifier: verifier
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.access_token) throw new Error(data.error_description || 'Token exchange failed');
+
+            await saveTokens(data);
+            updateSpotifyStatusUI(true);
+            startSpotifyPolling();
+          } catch (err) {
+            showNotice('Spotify Connection Error', err.message || 'Verify Redirect URI matches your Spotify dashboard.');
+          }
+          return;
+        }
+
+        // Silent auto-login on boot using stored refresh/access token
+        if (state.spotify.accessToken && Date.now() < state.spotify.expiresAt - 120000) {
+          updateSpotifyStatusUI(true);
+          startSpotifyPolling();
+        } else if (state.spotify.refreshToken && state.spotify.clientId) {
+          await refreshSpotifySession();
+        }
+      }
+
+      function updateSpotifyStatusUI(connected) {
+        state.spotify.connected = connected;
+        const pip = document.getElementById('spotifyLivePip');
+        const heading = document.getElementById('spStatusHeading');
+        const sub = document.getElementById('spStatusSub');
+        const fields = document.getElementById('spSetupFields');
+        const btnUnlink = document.getElementById('btnDisconnectSpotify');
+
+        if (connected) {
+          pip.classList.remove('hidden');
+          heading.textContent = 'Spotify Connected';
+          sub.textContent = 'Auto-renewing silently in background';
+          fields.classList.add('hidden');
+          btnUnlink.classList.remove('hidden');
+        } else {
+          pip.classList.add('hidden');
+          heading.textContent = 'Spotify Not Linked Yet';
+          sub.textContent = 'Link once — auto-renews token forever on this iPad';
+          fields.classList.remove('hidden');
+          btnUnlink.classList.add('hidden');
+        }
+      }
+
+      async function resolveContextTitle(ctxObj, fallbackAlbumName) {
+        if (!ctxObj || !ctxObj.uri || !ctxObj.href) return fallbackAlbumName || 'Spotify Connect';
+        if (state.spotify.contextCache[ctxObj.uri]) return state.spotify.contextCache[ctxObj.uri];
+
+        try {
+          const url = ctxObj.type === 'playlist' ? `${ctxObj.href}?fields=name` : ctxObj.href;
+          const res = await fetch(url, {
+            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.name) {
+              state.spotify.contextCache[ctxObj.uri] = data.name;
+              return data.name;
+            }
+          }
+        } catch (e) {}
+        return fallbackAlbumName || 'Spotify Connect';
+      }
+
+      async function pollSpotifyNowPlaying() {
+        if (!state.spotify.connected || !state.spotify.accessToken) return;
+        if (Date.now() > state.spotify.expiresAt - 120000) {
+          await refreshSpotifySession();
+        }
+
+        try {
+          const res = await fetch('https://api.spotify.com/v1/me/player', {
+            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+          });
+
+          if (res.status === 204) return;
+          if (res.status === 401) {
+            await refreshSpotifySession();
+            return;
+          }
+          if (!res.ok) return;
+
+          const data = await res.json();
+          if (!data || !data.item) return;
+
+          setPlayingState(Boolean(data.is_playing));
+
+          const artists = (data.item.artists || []).map(a => a.name).join(', ');
+          const albumName = (data.item.album && data.item.album.images) ? data.item.album.name : '';
+          const images = (data.item.album && data.item.album.images) || [];
+          const coverUrl = images[0] ? images[0].url : DEMO_CRATE[0].coverUri;
+          const deviceLabel = (data.device && data.device.name) ? data.device.name : 'Spotify Connect';
+          const contextTitle = await resolveContextTitle(data.context, albumName);
+
+          state.track.title = data.item.name || 'Unknown Track';
+          state.track.artist = artists || 'Unknown Artist';
+          state.track.context = contextTitle;
+          state.track.device = deviceLabel;
+          state.track.durationSec = Math.floor((data.item.duration_ms || 0) / 1000);
+          state.track.progressSec = Math.floor((data.progress_ms || 0) / 1000);
+
+          if (coverUrl !== state.spotify.lastCoverUrl) {
+            state.spotify.lastCoverUrl = coverUrl;
+            state.track.coverUri = coverUrl;
+            loadTrackArtworkAndApply(state.track);
+          } else {
+            syncTrackMetadataDOM();
+          }
+        } catch (e) {}
+      }
+
+      function startSpotifyPolling() {
+        if (state.spotify.pollTimer) clearInterval(state.spotify.pollTimer);
+        pollSpotifyNowPlaying();
+        state.spotify.pollTimer = setInterval(pollSpotifyNowPlaying, 3000);
+      }
+
+      async function spotifyTransport(method, action) {
+        if (!state.spotify.connected || !state.spotify.accessToken) return;
+        try {
+          await fetch('https://api.spotify.com/v1/me/player/' + action, {
+            method,
+            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+          });
+          setTimeout(pollSpotifyNowPlaying, 400);
+        } catch (e) {}
+      }
+
+      async function unlinkSpotify() {
+        if (state.spotify.pollTimer) clearInterval(state.spotify.pollTimer);
+        await StorageVault.remove('sp_access_token');
+        await StorageVault.remove('sp_refresh_token');
+        await StorageVault.remove('sp_expires_at');
+        state.spotify.accessToken = '';
+        state.spotify.refreshToken = '';
+        state.spotify.lastCoverUrl = '';
+        updateSpotifyStatusUI(false);
+        loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
+      }
+
+      // Export Standalone HTML with Client ID Permanently Baked Into Source
+      async function exportBakedHtmlFile() {
+        const cid = normalizeClientId(document.getElementById('clientIdField').value || state.spotify.clientId).replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!cid) {
+          showNotice('Paste Client ID First', 'Enter your Spotify Client ID above, then tap Download to bake it permanently into your HTML file.');
+          return;
+        }
+
+        state.spotify.clientId = cid;
+        await StorageVault.set('sp_client_id', cid);
+
+        const dynManifest = document.getElementById('dynamicManifest');
+        if (dynManifest) dynManifest.remove();
+
+        const rawHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        attachStandaloneManifest();
+
+        const slotRegex = /\/\* @CLIENT_ID_SLOT_START@ \*\/[\s\S]*?\/\* @CLIENT_ID_SLOT_END@ \*\//;
+        const bakedHtml = rawHtml.replace(
+          slotRegex,
+          `/* @CLIENT_ID_SLOT_START@ */\n      const HARDCODED_SPOTIFY_CLIENT_ID = '${cid}';\n      /* @CLIENT_ID_SLOT_END@ */`
+        );
+
+        const blob = new Blob([bakedHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // =========================================================
+      // 10. UI ORCHESTRATION, GESTURES & WAKE LOCK
+      // =========================================================
+      function setMode(newMode, showSwipeToast = false) {
+        if (!state.modesOrder.includes(newMode)) return;
+        state.mode = newMode;
+        StorageVault.set('pref_mode', newMode);
+
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        stageVinyl.classList.toggle('stage-inactive', newMode !== 'vinyl');
+        stageVuBar.classList.toggle('stage-inactive', newMode !== 'vu');
+        stageFlowPlaque.classList.toggle('stage-inactive', newMode !== 'flow');
+
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          const active = btn.dataset.mode === newMode;
+          btn.classList.toggle('mode-tab-active', active);
+          btn.classList.toggle('text-white/65', !active);
+        });
+
+        if (showSwipeToast) {
+          const toast = document.getElementById('modeToast');
+          document.getElementById('modeToastText').textContent = MODE_LABELS[newMode];
+          toast.classList.remove('opacity-0', 'translate-y-2');
+          if (state.toastTimer) clearTimeout(state.toastTimer);
+          state.toastTimer = setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-2');
+          }, 1300);
+        }
+      }
+
+      function cycleMode(delta, viaGesture = false) {
+        const i = state.modesOrder.indexOf(state.mode);
+        const next = state.modesOrder[(i + delta + state.modesOrder.length) % state.modesOrder.length];
+        setMode(next, viaGesture);
+      }
+
+      function setPlayingState(playing) {
+        state.isPlaying = playing;
+        const icon = document.getElementById('playPauseIcon');
+        icon.className = playing ? 'ph-fill ph-pause text-lg' : 'ph-fill ph-play text-lg ml-0.5';
+        vinylUnitWrapper.classList.toggle('vinyl-unit-paused', !playing);
+        document.querySelectorAll('.js-eq-bars').forEach(el => {
+          el.classList.toggle('eq-paused', !playing);
+        });
+      }
+
+      function wakeControlDock() {
+        controlDock.classList.remove('dock-hidden');
+        if (state.dockTimer) clearTimeout(state.dockTimer);
+        if (!state.dockPinned) {
+          state.dockTimer = setTimeout(() => {
+            const drawerOpen = !document.getElementById('drawerBackdrop').classList.contains('hidden');
+            if (!drawerOpen) controlDock.classList.add('dock-hidden');
+          }, 4200);
+        }
+      }
+
+      function showNotice(title, body) {
+        document.getElementById('noticeTitle').textContent = title;
+        document.getElementById('noticeBody').textContent = body;
+        document.getElementById('noticeBanner').classList.remove('hidden');
+      }
+
+      function buildCrateGrid() {
+        const grid = document.getElementById('crateGrid');
+        grid.innerHTML = '';
+        DEMO_CRATE.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.crateIdx = String(idx);
+          btn.className = 'crate-card p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 flex items-center gap-2.5 text-left transition-all';
+          btn.innerHTML = `
+            <img src="${item.coverUri}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/10" />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${item.title}</p>
+              <p class="text-[11px] text-white/55 truncate">${item.artist}</p>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            state.crateIndex = idx;
+            loadTrackArtworkAndApply(DEMO_CRATE[idx]);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function highlightActiveCrateCard() {
+        document.querySelectorAll('.crate-card').forEach(card => {
+          const active = Number(card.dataset.crateIdx) === state.crateIndex && !state.spotify.connected;
+          card.classList.toggle('border-amberGold/70', active);
+          card.classList.toggle('bg-amberGold/10', active);
+        });
+      }
+
+      async function requestScreenWakeLock(silent = false) {
+        const btn = document.getElementById('btnToggleWake');
+        const txt = document.getElementById('wakeText');
+        if (!('wakeLock' in navigator)) {
+          if (!silent) showNotice('Safari Wake Lock', 'Screen Wake Lock activates automatically when opened directly in iPad Safari.');
+          return;
+        }
+        try {
+          if (state.wakeLock && !silent) {
+            await state.wakeLock.release();
+            state.wakeLock = null;
+            btn.className = 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/70 text-xs font-semibold flex items-center justify-center gap-1.5';
+            txt.textContent = 'Auto-Lock';
+          } else if (!state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            btn.className = 'h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5';
+            txt.textContent = 'Awake On';
+            state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+          }
+        } catch (e) {}
+      }
+
+      async function hydratePreferences() {
+        const savedMode = await StorageVault.get('pref_mode', 'vinyl');
+        const savedGain = parseFloat(await StorageVault.get('pref_gain', '1.25'));
+        const savedGate = parseInt(await StorageVault.get('pref_gate', '8'), 10);
+
+        if (state.modesOrder.includes(savedMode)) setMode(savedMode, false);
+        if (!Number.isNaN(savedGain)) {
+          state.gain = savedGain;
+          document.getElementById('gainRange').value = String(savedGain);
+          document.getElementById('gainReadout').textContent = savedGain.toFixed(2) + 'x';
+        }
+        if (!Number.isNaN(savedGate)) {
+          state.noiseGate = savedGate / 100;
+          document.getElementById('gateRange').value = String(savedGate);
+          document.getElementById('gateReadout').textContent = savedGate + '%';
+        }
+      }
+
+      function bindInteractions() {
+        // Mode Tabs
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMode(btn.dataset.mode, false);
+            wakeControlDock();
+          });
+        });
+
+        // Transport
+        document.getElementById('btnPlayPause').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          setPlayingState(!state.isPlaying);
+          if (state.spotify.connected) {
+            await spotifyTransport('PUT', state.isPlaying ? 'play' : 'pause');
+          }
+          wakeControlDock();
+        });
+
+        document.getElementById('btnNext').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (state.spotify.connected) {
+            await spotifyTransport('POST', 'next');
+          } else {
+            state.crateIndex = (state.crateIndex + 1) % DEMO_CRATE.length;
+            loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
+          }
+          wakeControlDock();
+        });
+
+        document.getElementById('btnPrev').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (state.spotify.connected) {
+            await spotifyTransport('POST', 'previous');
+          } else {
+            state.crateIndex = (state.crateIndex - 1 + DEMO_CRATE.length) % DEMO_CRATE.length;
+            loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
+          }
+          wakeControlDock();
+        });
+
+        // Scrubber Bars (Seek in Demo or Spotify)
+        document.querySelectorAll('[data-scrubber="true"]').forEach(scrub => {
+          scrub.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const rect = scrub.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const targetSec = Math.floor(ratio * state.track.durationSec);
+            state.track.progressSec = targetSec;
+            updateProgressDOM();
+
+            if (state.spotify.connected && state.spotify.accessToken) {
+              try {
+                await fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${targetSec * 1000}`, {
+                  method: 'PUT',
+                  headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+                });
+              } catch (err) {}
+            }
+          });
+        });
+
+        // One-Tap Mic / Sim Toggle
+        document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.audioSource === 'mic') disableLiveMic();
+          else enableLiveMic();
+          wakeControlDock();
+        });
+
+        // Studio Drawer Open/Close
+        const drawerBackdrop = document.getElementById('drawerBackdrop');
+        const openDrawer = () => {
+          document.getElementById('redirectUriField').value = getCleanRedirectUri();
+          document.getElementById('clientIdField').value = state.spotify.clientId;
+          drawerBackdrop.classList.remove('hidden');
+          controlDock.classList.remove('dock-hidden');
+        };
+        const closeDrawer = () => {
+          drawerBackdrop.classList.add('hidden');
+          wakeControlDock();
+        };
+
+        document.getElementById('btnOpenDrawer').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDrawer();
+        });
+        document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+        drawerBackdrop.addEventListener('click', (e) => {
+          if (e.target === drawerBackdrop) closeDrawer();
+        });
+
+        // Save Client ID immediately on input/paste so user never re-types it
+        document.getElementById('clientIdField').addEventListener('input', (e) => {
+          const val = normalizeClientId(e.target.value);
+          state.spotify.clientId = val;
+          StorageVault.set('sp_client_id', val);
+        });
+
+        // Copy Redirect URI
+        document.getElementById('btnCopyUri').addEventListener('click', () => {
+          const input = document.getElementById('redirectUriField');
+          input.select();
+          input.setSelectionRange(0, 99999);
+          try {
+            document.execCommand('copy');
+            const btn = document.getElementById('btnCopyUri');
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+          } catch (e) {}
+        });
+
+        // Spotify Connect, Unlink & Bake HTML Export
+        document.getElementById('btnConnectSpotify').addEventListener('click', beginSpotifyAuth);
+        document.getElementById('btnDisconnectSpotify').addEventListener('click', unlinkSpotify);
+        document.getElementById('btnExportBakedHtml').addEventListener('click', exportBakedHtmlFile);
+
+        // Gain & Gate Sliders (Persisted)
+        const gainRange = document.getElementById('gainRange');
+        gainRange.addEventListener('input', () => {
+          state.gain = parseFloat(gainRange.value);
+          document.getElementById('gainReadout').textContent = state.gain.toFixed(2) + 'x';
+          StorageVault.set('pref_gain', state.gain);
+        });
+
+        const gateRange = document.getElementById('gateRange');
+        gateRange.addEventListener('input', () => {
+          const pct = parseInt(gateRange.value, 10);
+          state.noiseGate = pct / 100;
+          document.getElementById('gateReadout').textContent = pct + '%';
+          StorageVault.set('pref_gate', pct);
+        });
+
+        // Drawer Utilities
+        document.getElementById('btnToggleWake').addEventListener('click', () => requestScreenWakeLock(false));
+        document.getElementById('btnToggleTestTone').addEventListener('click', toggleSimTestTone);
+
+        document.getElementById('btnTogglePinDock').addEventListener('click', () => {
+          state.dockPinned = !state.dockPinned;
+          const btn = document.getElementById('btnTogglePinDock');
+          const txt = document.getElementById('pinDockText');
+          if (state.dockPinned) {
+            btn.className = 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5';
+            txt.textContent = 'Dock Pinned';
+            if (state.dockTimer) clearTimeout(state.dockTimer);
+            controlDock.classList.remove('dock-hidden');
+          } else {
+            btn.className = 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
+            txt.textContent = 'Auto-Hide';
+            wakeControlDock();
+          }
+        });
+
+        // Fullscreen
+        document.getElementById('btnFullscreen').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const icon = document.getElementById('fullscreenIcon');
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+              icon.className = 'ph-bold ph-corners-in text-lg text-amberGold';
+            } else {
+              await document.exitFullscreen();
+              icon.className = 'ph-bold ph-corners-out text-lg';
+            }
+          } catch (err) {
+            showNotice('iPad Fullscreen', 'In iPad Safari, tap Share → Add to Home Screen for true frameless fullscreen.');
+          }
+          wakeControlDock();
+        });
+
+        document.getElementById('btnCloseNotice').addEventListener('click', () => {
+          document.getElementById('noticeBanner').classList.add('hidden');
+        });
+
+        // Background Tap Toggles Floating Dock Cleanly (True Wall-Art Resting State)
+        window.addEventListener('click', (e) => {
+          if (e.target.closest('header, aside, button, input, [data-scrubber="true"], #noticeBanner')) return;
+          if (controlDock.classList.contains('dock-hidden')) {
+            wakeControlDock();
+          } else if (!state.dockPinned) {
+            controlDock.classList.add('dock-hidden');
+          }
+        });
+
+        window.addEventListener('mousemove', wakeControlDock, { passive: true });
+
+        // Swipe Left / Right Anywhere to Switch Visualizers
+        let startX = 0, startY = 0, ignoreSwipe = false;
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            ignoreSwipe = Boolean(e.target.closest('aside, input, button, [data-scrubber="true"]'));
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+          if (ignoreSwipe || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            cycleMode(dx < 0 ? 1 : -1, true);
+          }
+        }, { passive: true });
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT') return;
+          if (e.key === 'ArrowRight') cycleMode(1, true);
+          else if (e.key === 'ArrowLeft') cycleMode(-1, true);
+          else if (e.key === ' ') {
+            e.preventDefault();
+            document.getElementById('btnPlayPause').click();
+          }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') requestScreenWakeLock(true);
+        });
+      }
+
+      // =========================================================
+      // 11. BOOTSTRAP
+      // =========================================================
+      function attachStandaloneManifest() {
+        const existing = document.getElementById('dynamicManifest');
+        if (existing) existing.remove();
+        if (!window.location.protocol.startsWith('http')) return;
+        const manifest = {
+          name: 'Stanmore Wall Visualizer',
+          short_name: 'Stanmore',
+          start_url: getCleanRedirectUri(),
+          scope: window.location.origin + '/',
+          display: 'standalone',
+          background_color: '#050507',
+          theme_color: '#050507'
+        };
+        const link = document.createElement('link');
+        link.id = 'dynamicManifest';
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+      }
+
+      window.onload = async function () {
+        attachStandaloneManifest();
+        buildCrateGrid();
+        bindInteractions();
+        await hydratePreferences();
+        loadTrackArtworkAndApply(DEMO_CRATE[0]);
+        syncAudioToggleUI();
+        await bootSpotifyAuth();
+        requestScreenWakeLock(true);
+        wakeControlDock();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
