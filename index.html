@@ -759,6 +759,7 @@
           device: 'STANMORE II • Lossless',
           durationSec: 268,
           progressSec: 208,
+          bpm: 99,
           fallbackPalette: {
             primary: [255, 59, 92],     // Warm Neon Coral (harmonizes with LIVE JAZZ sign)
             secondary: [255, 184, 77],  // Saxophone Neon Gold
@@ -795,6 +796,7 @@
           device: 'STANMORE II • Lossless',
           durationSec: 337,
           progressSec: 118,
+          bpm: 68,
           fallbackPalette: {
             primary: [255, 168, 52],
             secondary: [255, 68, 56],
@@ -829,6 +831,7 @@
           device: 'STANMORE II • Lossless',
           durationSec: 304,
           progressSec: 142,
+          bpm: 126,
           fallbackPalette: {
             primary: [56, 189, 248],
             secondary: [168, 85, 247],
@@ -862,6 +865,7 @@
           device: 'STANMORE II • Lossless',
           durationSec: 188,
           progressSec: 94,
+          bpm: 118,
           fallbackPalette: {
             primary: [245, 132, 42],
             secondary: [252, 202, 70],
@@ -911,6 +915,8 @@
         crateIndex: 0,
         track: { ...DEMO_CRATE[0] },
         lastSecondTick: performance.now(),
+        micResumeTimer: null,
+        micMuteCheckTimer: null,
 
         // Smooth RGB Palette Interpolation
         palette: {
@@ -956,6 +962,8 @@
           expiresAt: 0,
           pollTimer: null,
           lastCoverUrl: '',
+          lastTrackKey: '',
+          bpmCache: {},
           contextCache: {}
         }
       };
@@ -1130,8 +1138,9 @@
       }
 
       function loadTrackArtworkAndApply(trackObj) {
-        state.track = { ...trackObj };
+        state.track = { ...trackObj, bpm: trackObj.bpm || state.track.bpm || 112 };
         syncTrackMetadataDOM();
+        syncAudioToggleUI();
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -1179,6 +1188,72 @@
       // =========================================================
       // 6. AUDIO ENGINE: SIMULATED GROOVE & LIVE ROOM MICROPHONE
       // =========================================================
+      function setSafariAudioSession(type) {
+        if ('audioSession' in navigator && navigator.audioSession) {
+          try { navigator.audioSession.type = type; } catch (e) {}
+        }
+      }
+
+      function jsonpRequest(url, timeoutMs = 4000) {
+        return new Promise((resolve, reject) => {
+          const cbName = '__stanmoreJsonp_' + Math.random().toString(36).slice(2);
+          const script = document.createElement('script');
+          let timer = null;
+
+          const cleanup = () => {
+            if (timer) clearTimeout(timer);
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+
+          window[cbName] = (data) => {
+            cleanup();
+            resolve(data);
+          };
+
+          timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }, timeoutMs);
+
+          script.onerror = () => {
+            cleanup();
+            reject(new Error('JSONP network error'));
+          };
+
+          script.src = url + (url.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cbName;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function resolveLiveTrackBpm(title, artist) {
+        const key = `${title}|${artist}`.toLowerCase();
+        if (state.spotify.bpmCache[key]) {
+          state.track.bpm = state.spotify.bpmCache[key];
+          syncAudioToggleUI();
+          return;
+        }
+
+        const cleanTitle = (title || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*-\s*.*$/, '').trim();
+        const primaryArtist = (artist || '').split(',')[0].trim();
+        if (!cleanTitle) return;
+
+        try {
+          const q = encodeURIComponent(`${primaryArtist} ${cleanTitle}`.trim());
+          const searchRes = await jsonpRequest(`https://api.deezer.com/search?q=${q}&limit=1`);
+          const hit = searchRes && searchRes.data && searchRes.data[0];
+          if (!hit || !hit.id) return;
+
+          const trackRes = await jsonpRequest(`https://api.deezer.com/track/${hit.id}`);
+          const bpm = Number(trackRes && trackRes.bpm);
+          if (bpm && bpm >= 48 && bpm <= 215) {
+            state.spotify.bpmCache[key] = bpm;
+            state.track.bpm = bpm;
+            syncAudioToggleUI();
+          }
+        } catch (e) {}
+      }
+
       function stepSimulatedAudio(tSec) {
         if (!state.isPlaying) {
           for (let i = 0; i < 64; i++) {
@@ -1194,7 +1269,7 @@
           return;
         }
 
-        const bpm = 114;
+        const bpm = state.track.bpm || 112;
         const beat = (tSec * bpm) / 60;
         const phase = beat % 1;
         const barPos = beat % 4;
@@ -1257,10 +1332,14 @@
       }
 
       async function enableLiveMic() {
+        const wasPlaying = state.isPlaying;
         try {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             throw new Error('Microphone unavailable in embedded preview');
           }
+
+          setSafariAudioSession('play-and-record');
+
           const stream = await navigator.mediaDevices.getUserMedia({
             audio: {
               echoCancellation: false,
@@ -1287,8 +1366,36 @@
 
           if (state.simAudible) toggleSimTestTone();
           syncAudioToggleUI();
+
+          // Watch for iPadOS muting Safari's mic when Spotify plays locally on THIS same iPad
+          const audioTrack = stream.getAudioTracks()[0];
+          if (audioTrack) {
+            audioTrack.onmute = () => {
+              if (state.micMuteCheckTimer) clearTimeout(state.micMuteCheckTimer);
+              state.micMuteCheckTimer = setTimeout(() => {
+                if (state.audioSource === 'mic' && audioTrack.muted && document.visibilityState === 'visible') {
+                  disableLiveMic();
+                  if (state.spotify.connected) spotifyTransport('PUT', 'play');
+                  showNotice(
+                    'iPadOS Single-Device Mic Limit',
+                    'Apple blocks Safari from holding the mic while Spotify outputs audio directly from this same iPad. Switched to BPM-Synced Groove — or connect your phone\'s Bluetooth to the Marshall and control it here via Spotify Connect for live 60fps Room Mic!'
+                  );
+                }
+              }, 450);
+            };
+          }
+
+          // iPadOS pauses Spotify the instant getUserMedia activates; auto-resume via Spotify API
+          if (wasPlaying && state.spotify.connected) {
+            if (state.micResumeTimer) clearTimeout(state.micResumeTimer);
+            state.micResumeTimer = setTimeout(async () => {
+              setPlayingState(true);
+              await spotifyTransport('PUT', 'play');
+            }, 550);
+          }
         } catch (err) {
           state.audioSource = 'sim';
+          setSafariAudioSession('ambient');
           syncAudioToggleUI();
           showNotice(
             'Open in iPad Safari for Live Room Mic',
@@ -1298,11 +1405,23 @@
       }
 
       function disableLiveMic() {
+        if (state.micResumeTimer) {
+          clearTimeout(state.micResumeTimer);
+          state.micResumeTimer = null;
+        }
+        if (state.micMuteCheckTimer) {
+          clearTimeout(state.micMuteCheckTimer);
+          state.micMuteCheckTimer = null;
+        }
         if (state.micStream) {
-          state.micStream.getTracks().forEach(t => t.stop());
+          state.micStream.getTracks().forEach(t => {
+            t.onmute = null;
+            t.stop();
+          });
           state.micStream = null;
         }
         state.audioSource = 'sim';
+        setSafariAudioSession('ambient');
         syncAudioToggleUI();
       }
 
@@ -1362,7 +1481,9 @@
         } else {
           btn.className = 'min-h-[42px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap';
           icon.className = 'ph-bold ph-waveform text-sm text-amberGold';
-          label.textContent = 'Sim Audio';
+          label.textContent = state.spotify.connected && state.track.bpm
+            ? `BPM Sync • ${Math.round(state.track.bpm)}`
+            : 'Sim Audio';
         }
       }
 
@@ -2137,6 +2258,12 @@
           state.track.durationSec = Math.floor((data.item.duration_ms || 0) / 1000);
           state.track.progressSec = Math.floor((data.progress_ms || 0) / 1000);
 
+          const trackKey = `${state.track.title}|${state.track.artist}`;
+          if (trackKey !== state.spotify.lastTrackKey) {
+            state.spotify.lastTrackKey = trackKey;
+            resolveLiveTrackBpm(state.track.title, state.track.artist);
+          }
+
           if (coverUrl !== state.spotify.lastCoverUrl) {
             state.spotify.lastCoverUrl = coverUrl;
             state.track.coverUri = coverUrl;
@@ -2593,6 +2720,7 @@
       }
 
       window.onload = async function () {
+        setSafariAudioSession('ambient');
         attachStandaloneManifest();
         buildCrateGrid();
         bindInteractions();
