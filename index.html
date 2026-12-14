@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Stanmore" />
   <meta name="theme-color" content="#050507" />
@@ -44,7 +45,13 @@
       --p-rgb: 255, 59, 92;     /* Primary reactive accent */
       --s-rgb: 255, 184, 77;    /* Secondary warm gold accent */
       --a-rgb: 242, 237, 228;   /* Highlight / porcelain accent */
-      --sleeve-size: clamp(210px, 33vmin, 360px);
+      --sleeve-size: clamp(190px, min(26vw, 35vh), 320px);
+    }
+
+    @media (max-width: 1023px) {
+      :root {
+        --sleeve-size: clamp(185px, min(46vw, 29vh), 280px);
+      }
     }
 
     * {
@@ -123,16 +130,18 @@
       pointer-events: none;
     }
 
-    /* Gallery Album Sleeve + Emerging 12-inch Vinyl Geometry */
-    .vinyl-unit-spacer {
-      padding-right: calc(var(--sleeve-size) * 0.40);
-      transition: padding-right 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .vinyl-unit-paused {
-      padding-right: calc(var(--sleeve-size) * 0.22);
+    /* True Bounding-Box Sleeve + Emerging 12-inch Vinyl (Zero Column Collision) */
+    .vinyl-assembly {
+      position: relative;
+      width: calc(var(--sleeve-size) * 1.44);
+      height: var(--sleeve-size);
+      flex-shrink: 0;
     }
 
     .album-sleeve {
+      position: absolute;
+      left: 0;
+      top: 0;
       width: var(--sleeve-size);
       height: var(--sleeve-size);
       box-shadow:
@@ -142,13 +151,25 @@
     }
 
     .vinyl-record-shell {
-      width: calc(var(--sleeve-size) * 0.95);
-      height: calc(var(--sleeve-size) * 0.95);
-      right: calc(var(--sleeve-size) * -0.43);
-      transition: right 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+      position: absolute;
+      top: 50%;
+      left: calc(var(--sleeve-size) * 0.48);
+      width: calc(var(--sleeve-size) * 0.94);
+      height: calc(var(--sleeve-size) * 0.94);
+      transition: left 0.75s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vinyl-unit-paused .vinyl-record-shell {
-      right: calc(var(--sleeve-size) * -0.23);
+      left: calc(var(--sleeve-size) * 0.24);
+    }
+
+    /* Safe 2-line title clamp that never slices off y / g / p descenders */
+    .title-clamp {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      line-height: 1.24;
+      padding-bottom: 0.14em;
     }
 
     /* Precision Micro-Groove Vinyl Surface */
@@ -263,66 +284,62 @@
   <!-- ========================================================= -->
   <!-- MODE 1 STAGE: EDITORIAL GALLERY SLEEVE + 12" VINYL        -->
   <!-- ========================================================= -->
-  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-6 sm:px-12 lg:px-20 py-14 pointer-events-none">
-    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 items-center gap-9 lg:gap-14">
+  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-8 sm:px-14 lg:px-20 py-14 pointer-events-none">
+    <div class="w-full max-w-[1160px] flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-14 xl:gap-20">
 
-      <!-- Left Column: Tactile Square Sleeve + Sliding 33⅓ RPM Micro-Groove Vinyl -->
-      <div class="lg:col-span-6 flex items-center justify-center">
-        <div id="vinylUnitWrapper" class="vinyl-unit-spacer relative flex items-center">
+      <!-- Left Unit: True-Width Square Sleeve + Emerging 33⅓ RPM Micro-Groove Vinyl -->
+      <div id="vinylUnitWrapper" class="vinyl-assembly">
 
-          <!-- Emerging 12-Inch Vinyl Disc (Tucked Behind Sleeve) -->
-          <div id="vinylBassScale" class="vinyl-record-shell absolute top-1/2 -translate-y-1/2 z-10 rounded-full flex items-center justify-center">
-            <div class="w-full h-full rounded-full vinyl-grooves relative flex items-center justify-center overflow-hidden">
-              <!-- Rotating Groove & Pressed Center Label Assembly -->
-              <div id="vinylRotor" class="w-full h-full rounded-full relative flex items-center justify-center">
-                <!-- Subtle Lead-In & Track Band Rings -->
-                <div class="absolute inset-[9%] rounded-full border border-white/[0.045]"></div>
-                <div class="absolute inset-[19%] rounded-full border border-white/[0.05]"></div>
-                <div class="absolute inset-[28%] rounded-full border border-black/80"></div>
+        <!-- Emerging 12-Inch Vinyl Disc (Contained cleanly inside assembly width) -->
+        <div id="vinylBassScale" class="vinyl-record-shell -translate-y-1/2 z-10 rounded-full flex items-center justify-center">
+          <div class="w-full h-full rounded-full vinyl-grooves relative flex items-center justify-center overflow-hidden">
+            <!-- Rotating Groove & Pressed Center Label Assembly -->
+            <div id="vinylRotor" class="w-full h-full rounded-full relative flex items-center justify-center">
+              <div class="absolute inset-[9%] rounded-full border border-white/[0.045]"></div>
+              <div class="absolute inset-[19%] rounded-full border border-white/[0.05]"></div>
+              <div class="absolute inset-[28%] rounded-full border border-black/80"></div>
 
-                <!-- Pressed Record Center Label -->
-                <div id="vinylLabelRing" class="relative w-[36%] h-[36%] rounded-full overflow-hidden shadow-inner border border-white/20 flex items-center justify-center">
-                  <img id="vinylLabelArt" alt="" class="w-full h-full object-cover scale-110" src="" />
-                  <div class="absolute inset-0 bg-black/15"></div>
-                  <div class="absolute inset-2.5 rounded-full border border-white/25"></div>
-                </div>
+              <!-- Pressed Record Center Label -->
+              <div id="vinylLabelRing" class="relative w-[36%] h-[36%] rounded-full overflow-hidden shadow-inner border border-white/20 flex items-center justify-center">
+                <img id="vinylLabelArt" alt="" class="w-full h-full object-cover scale-110" src="" />
+                <div class="absolute inset-0 bg-black/15"></div>
+                <div class="absolute inset-2.5 rounded-full border border-white/25"></div>
               </div>
-
-              <!-- Stationary Room-Space Specular Light Reflection -->
-              <div class="absolute inset-0 rounded-full vinyl-specular"></div>
-
-              <!-- Center Brass/Obsidian Spindle -->
-              <div class="absolute w-3.5 h-3.5 rounded-full bg-obsidian border border-white/35 shadow-md z-20"></div>
             </div>
-          </div>
 
-          <!-- High-Resolution Square Album Jacket (Foreground) -->
-          <div class="album-sleeve relative z-20 rounded-2xl overflow-hidden bg-[#111116]">
-            <img id="vinylSleeveArt" alt="Album Cover" class="w-full h-full object-cover transition-opacity duration-500" src="" />
-            <!-- Subtle Gallery Paper Highlight -->
-            <div class="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/[0.08] pointer-events-none"></div>
-          </div>
+            <!-- Stationary Room-Space Specular Light Reflection -->
+            <div class="absolute inset-0 rounded-full vinyl-specular"></div>
 
+            <!-- Center Brass/Obsidian Spindle -->
+            <div class="absolute w-3.5 h-3.5 rounded-full bg-obsidian border border-white/35 shadow-md z-20"></div>
+          </div>
         </div>
+
+        <!-- High-Resolution Square Album Jacket (Foreground) -->
+        <div id="vinylSleeveBox" class="album-sleeve z-20 rounded-2xl overflow-hidden bg-[#111116]">
+          <img id="vinylSleeveArt" alt="Album Cover" class="w-full h-full object-cover transition-opacity duration-500" src="" />
+          <div class="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/[0.08] pointer-events-none"></div>
+        </div>
+
       </div>
 
       <!-- Right Column: 10-Foot Wall-Mount Editorial Typography & Hairline Progress -->
-      <div class="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left max-w-xl mx-auto lg:mx-0 w-full pointer-events-auto">
+      <div class="relative z-30 flex-1 min-w-0 max-w-xl w-full flex flex-col items-center lg:items-start text-center lg:text-left pointer-events-auto">
         <!-- Context / Playlist Eyebrow -->
-        <div class="inline-flex items-center gap-2 mb-3">
-          <span id="vinylAccentDot" class="w-1.5 h-1.5 rounded-full bg-amberGold"></span>
-          <span id="vinylContextText" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/60 truncate max-w-[340px]">
+        <div class="inline-flex items-center gap-2 mb-3 max-w-full">
+          <span id="vinylAccentDot" class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
+          <span id="vinylContextText" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/60 truncate">
             Yessica &amp; Andrew SUPER BLEND
           </span>
         </div>
 
         <!-- Display Track Title -->
-        <h1 id="vinylTitleText" class="font-display text-3xl sm:text-4xl xl:text-[2.85rem] font-bold tracking-[-0.025em] text-white leading-[1.08] line-clamp-2 mb-2.5">
+        <h1 id="vinylTitleText" class="title-clamp font-display text-3xl sm:text-4xl xl:text-[2.75rem] font-bold tracking-[-0.02em] text-white mb-2 max-w-full">
           Strange Mercy
         </h1>
 
         <!-- Artist -->
-        <p id="vinylArtistText" class="text-lg sm:text-xl font-medium text-white/65 truncate max-w-full mb-7">
+        <p id="vinylArtistText" class="text-lg sm:text-xl font-medium text-white/65 leading-normal truncate max-w-full mb-7">
           St. Vincent
         </p>
 
@@ -358,10 +375,8 @@
   <!-- ========================================================= -->
   <section id="stageVuBar" class="stage-transition stage-inactive fixed inset-x-0 bottom-6 z-10 px-6 flex justify-center pointer-events-none">
     <div class="glass-plaque pointer-events-auto w-full max-w-3xl rounded-2xl px-4 py-3.5 flex items-center gap-4 relative overflow-hidden">
-      <!-- Crisp Mini Cover -->
       <img id="vuAlbumArt" alt="Album Cover" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 shadow-md" src="" />
 
-      <!-- Title, Artist & Playlist -->
       <div class="flex-1 min-w-0">
         <p id="vuContextText" class="text-[10px] font-semibold uppercase tracking-[0.15em] text-amberGold/90 truncate mb-0.5">
           Yessica &amp; Andrew SUPER BLEND
@@ -377,7 +392,6 @@
         </div>
       </div>
 
-      <!-- Right Speaker & Time -->
       <div class="hidden sm:flex flex-col items-end gap-1 shrink-0">
         <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08]">
           <i class="ph-fill ph-speaker-hifi text-amberGold text-xs"></i>
@@ -388,7 +402,6 @@
         </span>
       </div>
 
-      <!-- Integrated Bottom-Edge Hairline Progress Bar -->
       <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
         <div class="w-full h-[2.5px] bg-white/10">
           <div id="vuProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
@@ -417,7 +430,6 @@
         </div>
       </div>
 
-      <!-- Integrated Bottom-Edge Luminous Hairline Progress -->
       <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
         <div class="w-full h-[2.5px] bg-white/10">
           <div id="flowProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
@@ -427,7 +439,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- SUBTLE MODE-SWITCH TOAST (SHOWS BRIEFLY ON SWIPE)         -->
+  <!-- SUBTLE MODE-SWITCH TOAST                                  -->
   <!-- ========================================================= -->
   <div id="modeToast" class="fixed bottom-8 right-7 z-20 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
     <div class="glass-dock rounded-full px-4 py-2 text-xs font-semibold tracking-wide text-white/90 flex items-center gap-2">
@@ -437,7 +449,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- UNIFIED AUTO-HIDING FLOATING GLASS DOCK (ZERO CLUTTER)    -->
+  <!-- UNIFIED AUTO-HIDING FLOATING GLASS DOCK                   -->
   <!-- ========================================================= -->
   <header id="controlDock" class="dock-transition fixed top-5 left-1/2 -translate-x-1/2 z-30 max-w-[95vw]">
     <div class="glass-dock rounded-full p-1.5 flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
@@ -478,18 +490,17 @@
 
       <div class="hidden sm:block w-px h-6 bg-white/10 mx-0.5"></div>
 
-      <!-- One-Tap Audio Source Pill (Live Room Mic vs Sim Groove) -->
+      <!-- One-Tap Audio Source Pill (Live Room Mic vs BPM/Sim Groove) -->
       <button id="btnAudioToggle" type="button"
         class="min-h-[42px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap">
         <i id="audioToggleIcon" class="ph-bold ph-microphone text-sm text-amberGold"></i>
-        <span id="audioToggleLabel" class="text-white/90">Tap for Mic</span>
+        <span id="audioToggleLabel" class="text-white/90">Sim Audio</span>
       </button>
 
       <!-- Studio Setup & Tuning Drawer Trigger -->
       <button id="btnOpenDrawer" type="button" title="Spotify & Audio Tuning"
         class="relative w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all">
         <i class="ph-bold ph-sliders-horizontal text-lg"></i>
-        <!-- Crisp Sky-Cyan Pip when Spotify is Linked -->
         <span id="spotifyLivePip" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-skyCyan shadow-[0_0_8px_#38BDF8]"></span>
       </button>
 
@@ -502,7 +513,7 @@
     </div>
   </header>
 
-  <!-- Non-Blocking Notice Toast (Top Center Below Dock) -->
+  <!-- Non-Blocking Notice Toast -->
   <div id="noticeBanner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md glass-plaque rounded-2xl p-4 border border-amberGold/40 shadow-2xl">
     <div class="flex items-start gap-3">
       <i class="ph-fill ph-info text-xl text-amberGold shrink-0 mt-0.5"></i>
@@ -551,7 +562,6 @@
             </button>
           </div>
 
-          <!-- Collapsible Setup Inputs (Auto-collapses once connected) -->
           <div id="spSetupFields" class="space-y-3 pt-1">
             <div>
               <label class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
@@ -583,7 +593,6 @@
               <span>Link Spotify Account</span>
             </button>
 
-            <!-- Bake Client ID directly into a standalone HTML file -->
             <button id="btnExportBakedHtml" type="button"
               class="w-full h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white/80 flex items-center justify-center gap-2 transition-all">
               <i class="ph-bold ph-download-simple text-sm text-amberGold"></i>
@@ -592,11 +601,79 @@
           </div>
         </div>
 
-        <!-- SECTION 2: ROOM MIC CALIBRATION -->
+        <!-- SECTION 2: 5D SONIC VECTOR & VISUAL PHYSICS MATRIX -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-white/75">5D Sonic Matrix</span>
+              <p id="dnaSourceLabel" class="text-[11px] text-white/45 mt-0.5">Crate Profile • 99 BPM</p>
+            </div>
+            <span id="dnaArchetypeBadge"
+              class="px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/40 text-[11px] font-bold text-amberGold tracking-wide whitespace-nowrap">
+              Art-Pop Tension
+            </span>
+          </div>
+
+          <div class="space-y-2 pt-0.5">
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="w-20 text-white/60 font-medium shrink-0">Energy</span>
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="dnaBarE" class="h-full rounded-full bg-gradient-to-r from-amberGold to-neonCoral transition-[width] duration-300" style="width: 64%;"></div>
+              </div>
+              <span id="dnaValE" class="w-8 text-right text-white/75 font-semibold tabular-nums">0.64</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="w-20 text-white/60 font-medium shrink-0">Valence</span>
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="dnaBarV" class="h-full rounded-full bg-gradient-to-r from-skyCyan to-amberGold transition-[width] duration-300" style="width: 36%;"></div>
+              </div>
+              <span id="dnaValV" class="w-8 text-right text-white/75 font-semibold tabular-nums">0.36</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="w-20 text-white/60 font-medium shrink-0">Tempo</span>
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="dnaBarT" class="h-full rounded-full bg-skyCyan transition-[width] duration-300" style="width: 42%;"></div>
+              </div>
+              <span id="dnaValT" class="w-8 text-right text-white/75 font-semibold tabular-nums">0.42</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="w-20 text-white/60 font-medium shrink-0">Warmth</span>
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="dnaBarW" class="h-full rounded-full bg-amberGold transition-[width] duration-300" style="width: 54%;"></div>
+              </div>
+              <span id="dnaValW" class="w-8 text-right text-white/75 font-semibold tabular-nums">0.54</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="w-20 text-white/60 font-medium shrink-0">Complexity</span>
+              <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="dnaBarC" class="h-full rounded-full bg-gradient-to-r from-skyCyan to-neonCoral transition-[width] duration-300" style="width: 88%;"></div>
+              </div>
+              <span id="dnaValC" class="w-8 text-right text-white/75 font-semibold tabular-nums">0.88</span>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 rounded-xl bg-black/40 border border-white/[0.06] text-[11px] text-white/70 font-medium flex items-center gap-2">
+            <i class="ph-fill ph-sparkle text-amberGold shrink-0"></i>
+            <span id="dnaPhysicsSummary" class="truncate">6-Lobe Halo • Dual-Phase VU • Eddy Vortex Flow</span>
+          </div>
+
+          <div class="space-y-1.5 pt-0.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-white/70 font-medium">Style Matrix Variance</span>
+              <span id="matrixDepthReadout" class="text-skyCyan font-semibold tabular-nums">1.15x</span>
+            </div>
+            <input id="matrixDepthRange" type="range" min="0.40" max="1.80" step="0.05" value="1.15" class="w-full" />
+          </div>
+        </div>
+
+        <!-- SECTION 3: ROOM MIC CALIBRATION -->
         <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-4">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-white/70">Room Audio Calibration</span>
-            <!-- Live Mini Input Level Meter -->
             <div class="w-24 h-2 rounded-full bg-white/10 overflow-hidden">
               <div id="drawerLiveMeter" class="h-full bg-gradient-to-r from-amberGold to-neonCoral transition-[width] duration-75" style="width: 35%;"></div>
             </div>
@@ -619,53 +696,45 @@
           </div>
         </div>
 
-        <!-- SECTION 3: DEMO PALETTE CRATE (FOR PREVIEW / OFFLINE TESTING) -->
-        <div class="space-y-2.5">
-          <span class="block text-[11px] font-bold uppercase tracking-wider text-white/45">
-            Preview Crate (Test Album Palettes)
-          </span>
+        <!-- SECTION 4: PREVIEW CRATE (FOR OFFLINE / PALETTE BENCH TESTING) -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-white/70">Preview Crate</span>
+            <span class="text-[11px] text-white/40">Tap to test Sonic Matrix</span>
+          </div>
           <div id="crateGrid" class="grid grid-cols-2 gap-2"></div>
-        </div>
-
-        <!-- SECTION 4: WALL DISPLAY OPTIONS -->
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button id="btnToggleWake" type="button"
-            class="h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5">
-            <i class="ph-fill ph-sun text-sm"></i>
-            <span id="wakeText">Awake On</span>
-          </button>
-
-          <button id="btnTogglePinDock" type="button"
-            class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
-            <i class="ph-bold ph-push-pin-simple text-sm"></i>
-            <span id="pinDockText">Auto-Hide</span>
-          </button>
-
-          <button id="btnToggleTestTone" type="button"
-            class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
-            <i id="testToneIcon" class="ph-bold ph-speaker-slash text-sm"></i>
-            <span id="testToneText">Sim Muted</span>
-          </button>
         </div>
       </div>
 
-      <p class="text-[11px] text-white/40 leading-relaxed pt-6">
-        iPad Wall Tip: Open in Safari → <strong>Share → Add to Home Screen</strong> for zero browser chrome while Spotify streams to Stanmore II.
-      </p>
+      <!-- Drawer Footer Quick Utilities -->
+      <div class="pt-5 mt-6 border-t border-white/[0.08] grid grid-cols-3 gap-2">
+        <button id="btnToggleWake" type="button"
+          class="h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5">
+          <i class="ph-bold ph-sun text-sm"></i>
+          <span id="wakeText">Awake On</span>
+        </button>
+        <button id="btnToggleTestTone" type="button"
+          class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <i id="testToneIcon" class="ph-bold ph-speaker-slash text-sm"></i>
+          <span id="testToneText">Sim Muted</span>
+        </button>
+        <button id="btnTogglePinDock" type="button"
+          class="h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <i class="ph-bold ph-push-pin text-sm"></i>
+          <span id="pinDockText">Auto-Hide</span>
+        </button>
+      </div>
+
     </aside>
   </div>
 
-  <!-- Offscreen 64x64 Canvas for Album Cover Color Extraction -->
+  <!-- Hidden 64x64 Canvas for Album Cover Colorimetry & Palette Extraction -->
   <canvas id="paletteProbeCanvas" width="64" height="64" class="hidden"></canvas>
 
-  <!-- ========================================================= -->
-  <!-- APPLICATION ENGINE                                        -->
-  <!-- ========================================================= -->
   <script>
     (function () {
       'use strict';
 
-      // Optional permanent bake-in slot (populated automatically by "Download HTML with Client ID Baked In")
       /* @CLIENT_ID_SLOT_START@ */
       const HARDCODED_SPOTIFY_CLIENT_ID = 'd3c9fd2509e84e9194c240a736b716f2';
       /* @CLIENT_ID_SLOT_END@ */
@@ -673,8 +742,6 @@
       // =========================================================
       // 1. PERSISTENT STORAGE VAULT (LOCALSTORAGE + INDEXEDDB MIRROR)
       // =========================================================
-      // Mirrors Client ID, Refresh Token, and preferences across both LocalStorage and IndexedDB
-      // so iPadOS Home Screen Web Apps never lose credentials across reboots.
       const StorageVault = {
         dbPromise: null,
 
@@ -760,10 +827,11 @@
           durationSec: 268,
           progressSec: 208,
           bpm: 99,
+          sonicVector: { energy: 0.64, valence: 0.36, tempo: 0.42, warmth: 0.54, complexity: 0.88 },
           fallbackPalette: {
-            primary: [255, 59, 92],     // Warm Neon Coral (harmonizes with LIVE JAZZ sign)
-            secondary: [255, 184, 77],  // Saxophone Neon Gold
-            accent: [242, 237, 228]     // Sculpted Porcelain Cream
+            primary: [255, 59, 92],
+            secondary: [255, 184, 77],
+            accent: [242, 237, 228]
           },
           coverUri: svgUri(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
@@ -797,6 +865,7 @@
           durationSec: 337,
           progressSec: 118,
           bpm: 68,
+          sonicVector: { energy: 0.20, valence: 0.28, tempo: 0.14, warmth: 0.96, complexity: 0.78 },
           fallbackPalette: {
             primary: [255, 168, 52],
             secondary: [255, 68, 56],
@@ -832,6 +901,7 @@
           durationSec: 304,
           progressSec: 142,
           bpm: 126,
+          sonicVector: { energy: 0.86, valence: 0.74, tempo: 0.74, warmth: 0.24, complexity: 0.66 },
           fallbackPalette: {
             primary: [56, 189, 248],
             secondary: [168, 85, 247],
@@ -866,6 +936,7 @@
           durationSec: 188,
           progressSec: 94,
           bpm: 118,
+          sonicVector: { energy: 0.44, valence: 0.68, tempo: 0.56, warmth: 0.90, complexity: 0.36 },
           fallbackPalette: {
             primary: [245, 132, 42],
             secondary: [252, 202, 70],
@@ -891,7 +962,7 @@
       ];
 
       // =========================================================
-      // 3. APPLICATION STATE
+      // 3. APPLICATION STATE & 5D SONIC PHYSICS MATRIX
       // =========================================================
       const MODE_LABELS = {
         vinyl: 'Studio Vinyl',
@@ -899,14 +970,81 @@
         flow: 'Neon Flow'
       };
 
+      // Transformation Matrix W: maps centered 5D Sonic Vector [Energy, Valence, Tempo, Warmth, Complexity]
+      // into continuous visual physics parameters across Vinyl, Lounge VU, and Flow modes:
+      const SONIC_MATRIX_SPEC = {
+        // Mode 1: Vinyl Halo Geometry & Cloud Turbulence
+        vinylLobes:      { bias: 4.50,    min: 2.00,   max: 9.00,   w: [ 1.80,  0.40,  0.80, -2.20,  3.60] },
+        vinylRings:      { bias: 2.45,    min: 2.00,   max: 4.00,   w: [ 1.10,  0.20,  0.30, -0.65,  1.55] },
+        vinylExcursion:  { bias: 35.0,    min: 16.0,   max: 72.0,   w: [28.00,  6.00, 10.00, -8.00, 14.00] },
+        vinylOrbit:      { bias: 0.26,    min: 0.09,   max: 0.64,   w: [ 0.18,  0.10,  0.24, -0.10,  0.08] },
+        vinylValenceLift:{ bias: 0.00,    min: -34.0,  max: 34.0,   w: [ 6.00, 44.00,  4.00,  6.00, -6.00] },
+
+        // Mode 2: Lounge VU Ballistics, Harmonic Phase Trace & Bar Geometry
+        vuAttack:        { bias: 0.34,    min: 0.12,   max: 0.70,   w: [ 0.24,  0.04,  0.18, -0.22,  0.08] },
+        vuDecay:         { bias: 0.10,    min: 0.035,  max: 0.24,   w: [ 0.07,  0.02,  0.08, -0.08,  0.02] },
+        vuHarmonicGhost: { bias: 0.30,    min: 0.00,   max: 0.95,   w: [ 0.24,  0.10,  0.08, -0.16,  0.78] },
+        vuBarFill:       { bias: 0.62,    min: 0.38,   max: 0.84,   w: [-0.14,  0.06, -0.08,  0.28, -0.12] },
+
+        // Mode 3: Flow Curl Frequency, Trail Persistence, Buoyancy & Filament Brush
+        flowCurlScale:   { bias: 0.0022,  min: 0.0009, max: 0.0054, w: [ 0.0010, 0.0002, 0.0006, -0.0014,  0.0023] },
+        flowTrailFade:   { bias: 0.14,    min: 0.05,   max: 0.26,   w: [ 0.06,   0.02,   0.08,   -0.09,   -0.03  ] },
+        flowVelocity:    { bias: 1.00,    min: 0.45,   max: 1.95,   w: [ 0.55,   0.15,   0.60,   -0.25,    0.20  ] },
+        flowBuoyancy:    { bias: 0.00,    min: -0.68,  max: 0.68,   w: [ 0.14,   0.98,   0.10,    0.14,   -0.10  ] },
+        flowStrokeScale: { bias: 1.00,    min: 0.54,   max: 1.65,   w: [ 0.18,   0.10,  -0.15,    0.58,   -0.38  ] },
+
+        // Cross-Mode Vacuum-Tube Amber Warmth Bias
+        warmthTint:      { bias: 0.22,    min: 0.00,   max: 0.78,   w: [-0.12,   0.10,  -0.08,    0.68,   -0.05  ] }
+      };
+
+      function clamp01(x) {
+        return Math.min(1, Math.max(0, x));
+      }
+
+      function multiplySonicMatrix(vec, depth) {
+        const dE = (vec.energy - 0.5) * depth;
+        const dV = (vec.valence - 0.5) * depth;
+        const dT = (vec.tempo - 0.5) * depth;
+        const dW = (vec.warmth - 0.5) * depth;
+        const dC = (vec.complexity - 0.5) * depth;
+
+        const out = {};
+        for (const key in SONIC_MATRIX_SPEC) {
+          const row = SONIC_MATRIX_SPEC[key];
+          const val = row.bias +
+            row.w[0] * dE +
+            row.w[1] * dV +
+            row.w[2] * dT +
+            row.w[3] * dW +
+            row.w[4] * dC;
+          out[key] = Math.min(row.max, Math.max(row.min, val));
+        }
+        return out;
+      }
+
+      function classifySonicArchetype(v) {
+        if (v.energy < 0.36 && v.warmth > 0.72) return 'Nocturnal Analog';
+        if (v.energy > 0.72 && v.warmth < 0.42 && v.valence >= 0.55) return 'Propulsive Euphoria';
+        if (v.energy > 0.70 && v.valence < 0.45) return 'High-Voltage Moody';
+        if (v.complexity > 0.74 && v.valence < 0.48) return 'Art-Pop Tension';
+        if (v.warmth > 0.72 && v.valence >= 0.52) return 'Warm Acoustic Craft';
+        if (v.valence > 0.70 && v.energy >= 0.55) return 'Radiant Kinetic';
+        if (v.complexity > 0.70) return 'Prismatic Intricate';
+        if (v.valence < 0.36) return 'Velvet Slow-Burn';
+        return 'Balanced Groove';
+      }
+
+      const DEFAULT_VECTOR = { ...DEMO_CRATE[0].sonicVector };
+
       const state = {
         mode: 'vinyl',
         modesOrder: ['vinyl', 'vu', 'flow'],
-        audioSource: 'sim',       // 'sim' | 'mic'
+        audioSource: 'sim',
         simAudible: false,
         isPlaying: true,
         gain: 1.25,
         noiseGate: 0.08,
+        matrixDepth: 1.15,
         dockPinned: false,
         dockTimer: null,
         toastTimer: null,
@@ -915,10 +1053,31 @@
         crateIndex: 0,
         track: { ...DEMO_CRATE[0] },
         lastSecondTick: performance.now(),
+        lastDnaDomTick: 0,
         micResumeTimer: null,
         micMuteCheckTimer: null,
 
-        // Smooth RGB Palette Interpolation
+        coverMetrics: {
+          lum: 0.52,
+          contrast: 0.42,
+          warmth: 0.54,
+          sat: 0.35,
+          ready: false
+        },
+
+        sonic: {
+          basePrior: { ...DEFAULT_VECTOR },
+          hasExplicitPrior: true,
+          target: { ...DEFAULT_VECTOR },
+          current: { ...DEFAULT_VECTOR },
+          live: { ...DEFAULT_VECTOR },
+          physics: multiplySonicMatrix(DEFAULT_VECTOR, 1.15),
+          archetype: classifySonicArchetype(DEFAULT_VECTOR),
+          sourceTag: 'Crate Profile',
+          micFlux: 0,
+          prevEnergySum: 0
+        },
+
         palette: {
           p: [255, 59, 92],
           s: [255, 184, 77],
@@ -928,7 +1087,6 @@
           targetA: [242, 237, 228]
         },
 
-        // Real-Time Audio Buffers
         fftBins: new Float32Array(64),
         peakBins: new Float32Array(64),
         waveData: new Float32Array(256),
@@ -941,7 +1099,6 @@
         needleR: 0,
         vinylAngle: 0,
 
-        // Web Audio Nodes
         audioCtx: null,
         analyser: null,
         micStream: null,
@@ -950,10 +1107,8 @@
         simInterval: null,
         simStep: 0,
 
-        // Silk Ribbon Particles for Flow Mode
         ribbons: [],
 
-        // Spotify PKCE State
         spotify: {
           connected: false,
           clientId: HARDCODED_SPOTIFY_CLIENT_ID || '',
@@ -964,6 +1119,8 @@
           lastCoverUrl: '',
           lastTrackKey: '',
           bpmCache: {},
+          telemetryCache: {},
+          artistCache: {},
           contextCache: {}
         }
       };
@@ -979,6 +1136,7 @@
       const stageVuBar = document.getElementById('stageVuBar');
       const stageFlowPlaque = document.getElementById('stageFlowPlaque');
       const vinylUnitWrapper = document.getElementById('vinylUnitWrapper');
+      const vinylSleeveBox = document.getElementById('vinylSleeveBox');
       const vinylBassScale = document.getElementById('vinylBassScale');
       const vinylRotor = document.getElementById('vinylRotor');
       const controlDock = document.getElementById('controlDock');
@@ -1041,7 +1199,6 @@
           h /= 6;
         }
 
-        // Porcelain / Monochrome covers (like Strange Mercy) gracefully inherit warm LIVE JAZZ coral & gold
         if (s < 0.14) return null;
 
         s = Math.min(1, Math.max(s * 1.28, 0.68));
@@ -1072,12 +1229,42 @@
           const data = probeCtx.getImageData(0, 0, 64, 64).data;
           const samples = [];
 
+          let lumSum = 0;
+          let lumSqSum = 0;
+          let warmSum = 0;
+          let satSum = 0;
+          let totalPx = 0;
+
           for (let i = 0; i < data.length; i += 16) {
             const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
             if (a < 180) continue;
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const normLum = lum / 255;
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+            const warm = clamp01(0.5 + ((r - b) + 0.25 * (g - b)) / 360);
+
+            lumSum += normLum;
+            lumSqSum += normLum * normLum;
+            warmSum += warm;
+            satSum += sat;
+            totalPx++;
+
             if (lum < 20) continue;
             samples.push([r, g, b, lum]);
+          }
+
+          if (totalPx > 8) {
+            const meanLum = lumSum / totalPx;
+            const variance = Math.max(0, lumSqSum / totalPx - meanLum * meanLum);
+            state.coverMetrics = {
+              lum: clamp01(meanLum),
+              contrast: clamp01(Math.sqrt(variance) * 3.1),
+              warmth: clamp01(warmSum / totalPx),
+              sat: clamp01(satSum / totalPx),
+              ready: true
+            };
           }
 
           if (samples.length < 8) throw new Error('Low pixel count');
@@ -1111,22 +1298,20 @@
             state.palette.targetA = [...fallback.accent];
           }
         }
+        blendCoverIntoSonicTarget();
       }
 
       function syncTrackMetadataDOM() {
         const t = state.track;
 
-        // Mode 1: Vinyl Editorial Stage
         document.getElementById('vinylContextText').textContent = t.context;
         document.getElementById('vinylTitleText').textContent = t.title;
         document.getElementById('vinylArtistText').textContent = t.artist;
 
-        // Mode 2: Lounge VU Bottom Bar
         document.getElementById('vuContextText').textContent = t.context;
         document.getElementById('vuTitleText').textContent = t.title;
         document.getElementById('vuArtistText').textContent = t.artist;
 
-        // Mode 3: Flow Plaque
         document.getElementById('flowTitleText').textContent = t.title;
         document.getElementById('flowArtistText').textContent = t.artist;
 
@@ -1139,6 +1324,15 @@
 
       function loadTrackArtworkAndApply(trackObj) {
         state.track = { ...trackObj, bpm: trackObj.bpm || state.track.bpm || 112 };
+        if (trackObj.sonicVector) {
+          state.sonic.basePrior = { ...trackObj.sonicVector };
+          state.sonic.hasExplicitPrior = true;
+          state.sonic.target = { ...trackObj.sonicVector };
+          state.sonic.sourceTag = 'Crate Profile';
+          updateSonicDnaDOM(true);
+        } else {
+          state.sonic.hasExplicitPrior = false;
+        }
         syncTrackMetadataDOM();
         syncAudioToggleUI();
 
@@ -1186,7 +1380,7 @@
       }
 
       // =========================================================
-      // 6. AUDIO ENGINE: SIMULATED GROOVE & LIVE ROOM MICROPHONE
+      // 6. AUDIO ENGINE & 5D SONIC TELEMETRY SYNTHESIZER
       // =========================================================
       function setSafariAudioSession(type) {
         if ('audioSession' in navigator && navigator.audioSession) {
@@ -1226,32 +1420,239 @@
         });
       }
 
-      async function resolveLiveTrackBpm(title, artist) {
-        const key = `${title}|${artist}`.toLowerCase();
-        if (state.spotify.bpmCache[key]) {
-          state.track.bpm = state.spotify.bpmCache[key];
+      function hashTrackSeed(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0) / 4294967295;
+      }
+
+      function blendCoverIntoSonicTarget() {
+        if (state.sonic.hasExplicitPrior) return;
+        const b = state.sonic.basePrior;
+        const c = state.coverMetrics;
+        if (!c.ready) {
+          state.sonic.target = { ...b };
+          updateSonicDnaDOM(true);
+          return;
+        }
+        state.sonic.target = {
+          energy: clamp01(b.energy * 0.84 + (c.sat * 0.55 + c.contrast * 0.45) * 0.16),
+          valence: clamp01(b.valence * 0.78 + (c.lum * 0.62 + c.sat * 0.38) * 0.22),
+          tempo: clamp01(b.tempo),
+          warmth: clamp01(b.warmth * 0.76 + c.warmth * 0.24),
+          complexity: clamp01(b.complexity * 0.82 + c.contrast * 0.18)
+        };
+        updateSonicDnaDOM(true);
+      }
+
+      function updateSonicDnaDOM(announceToast = false) {
+        const v = state.sonic.live;
+        const ph = state.sonic.physics;
+        const arch = classifySonicArchetype(v);
+        state.sonic.archetype = arch;
+
+        document.getElementById('dnaArchetypeBadge').textContent = arch;
+        const bpmTxt = state.track.bpm ? ` • ${Math.round(state.track.bpm)} BPM` : '';
+        const micTxt = state.audioSource === 'mic' ? ' + Live Mic' : '';
+        document.getElementById('dnaSourceLabel').textContent = `${state.sonic.sourceTag}${micTxt}${bpmTxt}`;
+
+        const axes = [
+          ['E', v.energy],
+          ['V', v.valence],
+          ['T', v.tempo],
+          ['W', v.warmth],
+          ['C', v.complexity]
+        ];
+        for (let i = 0; i < axes.length; i++) {
+          const code = axes[i][0];
+          const val = clamp01(axes[i][1]);
+          document.getElementById('dnaBar' + code).style.width = Math.round(val * 100) + '%';
+          document.getElementById('dnaVal' + code).textContent = val.toFixed(2);
+        }
+
+        const lobes = Math.round(ph.vinylLobes);
+        const vuDesc = ph.vuHarmonicGhost > 0.46
+          ? 'Dual-Phase VU'
+          : (ph.vuAttack > 0.44 ? 'Snappy Peak VU' : 'Warm Ballistic VU');
+        const flowDesc = ph.flowCurlScale > 0.0031
+          ? 'Eddy Vortex Flow'
+          : (ph.flowTrailFade < 0.10 ? 'Liquid Drift Flow' : 'Radiant Silk Flow');
+        document.getElementById('dnaPhysicsSummary').textContent =
+          `${lobes}-Lobe Halo • ${vuDesc} • ${flowDesc}`;
+
+        if (announceToast && state.spotify.connected) {
+          const toast = document.getElementById('modeToast');
+          document.getElementById('modeToastText').textContent = `${arch}`;
+          toast.classList.remove('opacity-0', 'translate-y-2');
+          if (state.toastTimer) clearTimeout(state.toastTimer);
+          state.toastTimer = setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-2');
+          }, 1800);
+        }
+      }
+
+      async function fetchSpotifyArtistGenres(artistId) {
+        if (!artistId || !state.spotify.accessToken) return [];
+        if (state.spotify.artistCache[artistId]) return state.spotify.artistCache[artistId];
+        try {
+          const res = await fetch('https://api.spotify.com/v1/artists/' + artistId, {
+            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const genres = Array.isArray(data.genres) ? data.genres : [];
+            state.spotify.artistCache[artistId] = genres;
+            return genres;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function scoreGenreAndTitlePriors(genres, title, releaseYear, durationSec, seed) {
+        const corpus = (genres.join(' ') + ' ' + (title || '')).toLowerCase();
+        let e = 0.54 + (seed - 0.5) * 0.12;
+        let v = 0.50 + (((seed * 7.3) % 1) - 0.5) * 0.14;
+        let w = 0.50 + (((seed * 3.7) % 1) - 0.5) * 0.10;
+        let c = 0.48 + (((seed * 11.1) % 1) - 0.5) * 0.12;
+        let estBpm = 110 + Math.round((seed - 0.5) * 26);
+
+        if (/(house|techno|electronic|uk garage|edm|trance|club|breakbeat|drum and bass|hyperpop|electro|dance)/.test(corpus)) {
+          e += 0.24; w -= 0.24; c += 0.12; v += 0.08; estBpm = 126;
+        }
+        if (/(jazz|bossa|bebop|blue note|chamber|classical|orchestra|piano|ambient|drone|new age)/.test(corpus)) {
+          e -= 0.22; w += 0.30; c += 0.24; estBpm = 84;
+        }
+        if (/(folk|americana|acoustic|singer-songwriter|country|bluegrass|indie folk|saddle creek|lullaby)/.test(corpus)) {
+          e -= 0.14; w += 0.32; c -= 0.06; estBpm = 104;
+        }
+        if (/(art pop|experimental|idm|math|prog|psychedelic|avant|jazz fusion|glitch)/.test(corpus)) {
+          c += 0.30;
+        }
+        if (/(shoegaze|post-punk|darkwave|slowcore|emo|sad|melanchol|goth|doom|trip hop|nocturn)/.test(corpus)) {
+          v -= 0.24; c += 0.12;
+        }
+        if (/(disco|funk|motown|soul|boogie|bubblegum|sunshine|tropical|indie pop|dance pop)/.test(corpus)) {
+          v += 0.26; e += 0.10; w += 0.08;
+        }
+        if (/(punk|hardcore|metal|post-hardcore|noise rock|industrial|grunge)/.test(corpus)) {
+          e += 0.28; w -= 0.12; c += 0.14; v -= 0.08; estBpm = 142;
+        }
+        if (/(acoustic|stripped|piano|unplugged|demo|ballad)/.test((title || '').toLowerCase())) {
+          e -= 0.20; w += 0.24;
+        }
+        if (/(remix|edit|vip|club|dub)/.test((title || '').toLowerCase())) {
+          e += 0.16; w -= 0.14; estBpm = Math.max(estBpm, 124);
+        }
+
+        if (releaseYear && releaseYear > 1920) {
+          if (releaseYear < 1978) { w += 0.24; e -= 0.08; }
+          else if (releaseYear < 1995) { w += 0.12; }
+          else if (releaseYear >= 2018) { e += 0.04; }
+        }
+
+        if (durationSec > 330) c += 0.14;
+        else if (durationSec > 265) c += 0.06;
+
+        return {
+          energy: clamp01(e),
+          valence: clamp01(v),
+          warmth: clamp01(w),
+          complexity: clamp01(c),
+          estBpm
+        };
+      }
+
+      async function resolveLiveTrackTelemetry(meta) {
+        const key = `${meta.title}|${meta.artist}`.toLowerCase();
+        if (state.spotify.telemetryCache[key]) {
+          const cached = state.spotify.telemetryCache[key];
+          state.track.bpm = cached.bpm;
+          state.sonic.basePrior = { ...cached.vector };
+          state.sonic.hasExplicitPrior = false;
+          state.sonic.sourceTag = cached.sourceTag;
           syncAudioToggleUI();
+          blendCoverIntoSonicTarget();
           return;
         }
 
-        const cleanTitle = (title || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*-\s*.*$/, '').trim();
-        const primaryArtist = (artist || '').split(',')[0].trim();
-        if (!cleanTitle) return;
+        const seed = hashTrackSeed(key);
+        const releaseYear = meta.releaseDate ? parseInt(String(meta.releaseDate).slice(0, 4), 10) : 0;
+        const cleanTitle = (meta.title || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*-\s*.*$/, '').trim();
+        const primaryArtist = (meta.artist || '').split(',')[0].trim();
 
-        try {
-          const q = encodeURIComponent(`${primaryArtist} ${cleanTitle}`.trim());
-          const searchRes = await jsonpRequest(`https://api.deezer.com/search?q=${q}&limit=1`);
-          const hit = searchRes && searchRes.data && searchRes.data[0];
-          if (!hit || !hit.id) return;
-
-          const trackRes = await jsonpRequest(`https://api.deezer.com/track/${hit.id}`);
-          const bpm = Number(trackRes && trackRes.bpm);
-          if (bpm && bpm >= 48 && bpm <= 215) {
-            state.spotify.bpmCache[key] = bpm;
-            state.track.bpm = bpm;
-            syncAudioToggleUI();
+        const genresPromise = fetchSpotifyArtistGenres(meta.artistId);
+        const deezerPromise = (async () => {
+          if (!cleanTitle) return null;
+          try {
+            const q = encodeURIComponent(`${primaryArtist} ${cleanTitle}`.trim());
+            const searchRes = await jsonpRequest(`https://api.deezer.com/search?q=${q}&limit=1`);
+            const hit = searchRes && searchRes.data && searchRes.data[0];
+            if (!hit || !hit.id) return null;
+            return await jsonpRequest(`https://api.deezer.com/track/${hit.id}`);
+          } catch (e) {
+            return null;
           }
-        } catch (e) {}
+        })();
+
+        const [genres, dz] = await Promise.all([genresPromise, deezerPromise]);
+        const prior = scoreGenreAndTitlePriors(genres, meta.title, releaseYear, meta.durationSec || 220, seed);
+
+        let bpm = prior.estBpm;
+        let energy = prior.energy;
+        let warmth = prior.warmth;
+        let valence = prior.valence;
+        let complexity = prior.complexity;
+        const sources = [];
+
+        if (genres.length > 0) sources.push('Genre');
+
+        if (dz) {
+          const dzBpm = Number(dz.bpm);
+          if (dzBpm && dzBpm >= 48 && dzBpm <= 215) {
+            bpm = dzBpm;
+            sources.push('Deezer BPM');
+          }
+          const dzGain = Number(dz.gain);
+          if (!Number.isNaN(dzGain) && dzGain !== 0) {
+            const gainNorm = clamp01((dzGain + 16.2) / 10.2);
+            energy = clamp01(energy * 0.45 + gainNorm * 0.55);
+            warmth = clamp01(warmth * 0.72 + (1 - gainNorm) * 0.28);
+            if (!sources.includes('Deezer BPM')) sources.push('Deezer Gain');
+          }
+        }
+
+        if (typeof meta.popularity === 'number' && meta.popularity > 0) {
+          energy = clamp01(energy * 0.90 + (meta.popularity / 100) * 0.10);
+        }
+        if (meta.explicit) {
+          energy = clamp01(energy + 0.05);
+        }
+
+        const effectiveBpm = bpm > 156 ? bpm * 0.78 : bpm;
+        const tempoNorm = clamp01((effectiveBpm - 58) / 108);
+        energy = clamp01(energy * 0.82 + tempoNorm * 0.18);
+
+        const vector = {
+          energy,
+          valence,
+          tempo: tempoNorm,
+          warmth,
+          complexity
+        };
+
+        const sourceTag = sources.length > 0 ? sources.join(' + ') + ' + Cover' : 'Metadata + Cover DNA';
+        state.spotify.telemetryCache[key] = { bpm, vector, sourceTag };
+        state.spotify.bpmCache[key] = bpm;
+        state.track.bpm = bpm;
+        state.sonic.basePrior = vector;
+        state.sonic.hasExplicitPrior = false;
+        state.sonic.sourceTag = sourceTag;
+
+        syncAudioToggleUI();
+        blendCoverIntoSonicTarget();
       }
 
       function stepSimulatedAudio(tSec) {
@@ -1269,21 +1670,25 @@
           return;
         }
 
+        const sv = state.sonic.live;
         const bpm = state.track.bpm || 112;
         const beat = (tSec * bpm) / 60;
         const phase = beat % 1;
         const barPos = beat % 4;
 
-        const kick = Math.pow(Math.max(0, 1 - phase * 3.3), 2.3);
+        const transientSharpness = 1.6 + sv.energy * 2.2 - sv.warmth * 0.7;
+        const kickPunch = (0.38 + sv.energy * 0.68) * (1 - sv.warmth * 0.25);
+        const kick = Math.pow(Math.max(0, 1 - phase * (2.4 + sv.energy * 1.6)), transientSharpness) * kickPunch;
         const syncopatedKick = (barPos > 2.5 && barPos < 3.0)
-          ? Math.pow(Math.max(0, 1 - ((barPos - 2.5) * 2) * 3.5), 2.5) * 0.6
+          ? Math.pow(Math.max(0, 1 - ((barPos - 2.5) * 2) * 3.5), 2.4) * (0.25 + sv.complexity * 0.55)
           : 0;
         const isSnare = (Math.floor(barPos) === 1 || Math.floor(barPos) === 3);
-        const snare = isSnare ? Math.pow(Math.max(0, 1 - phase * 4.0), 2.0) : 0;
-        const hat = Math.pow(Math.max(0, 1 - ((beat * 2) % 1) * 5.0), 2.5) * 0.52;
+        const snare = isSnare ? Math.pow(Math.max(0, 1 - phase * 3.8), 2.0) * (0.35 + sv.energy * 0.65) : 0;
+        const subDiv = sv.complexity > 0.68 ? 3 : 2;
+        const hat = Math.pow(Math.max(0, 1 - ((beat * subDiv) % 1) * 4.8), 2.3) * (0.24 + (1 - sv.warmth) * 0.42 + sv.complexity * 0.18);
 
-        const bassLine = 0.34 + 0.24 * Math.sin(tSec * 2.3) + 0.14 * Math.cos(tSec * 3.7);
-        const chordSwell = 0.32 + 0.26 * Math.sin(tSec * 1.6 + 0.9) * Math.sin(tSec * 0.6);
+        const bassLine = (0.26 + sv.warmth * 0.22) + 0.22 * Math.sin(tSec * 2.1) + 0.14 * Math.cos(tSec * (2.9 + sv.complexity));
+        const chordSwell = (0.24 + sv.valence * 0.18) + 0.26 * Math.sin(tSec * 1.5 + 0.9) * Math.sin(tSec * 0.6);
 
         let bSum = 0, mSum = 0, tSum = 0;
 
@@ -1291,15 +1696,15 @@
           const norm = i / 63;
           let v = 0;
           if (i < 10) {
-            const shape = Math.exp(-Math.pow((i - 3) / 4.2, 2));
-            v = (kick * 0.9 + syncopatedKick + bassLine * 0.5) * shape;
+            const shape = Math.exp(-Math.pow((i - 3) / (3.8 + sv.warmth * 1.4), 2));
+            v = (kick + syncopatedKick + bassLine * 0.55) * shape;
           } else if (i < 34) {
-            const w1 = 0.5 + 0.5 * Math.sin(i * 0.36 - tSec * 4.5);
+            const w1 = 0.5 + 0.5 * Math.sin(i * (0.28 + sv.complexity * 0.2) - tSec * 4.2);
             const w2 = 0.5 + 0.5 * Math.cos(i * 0.21 + tSec * 2.9);
-            v = chordSwell * 0.64 * w1 + snare * 0.65 * w2 + 0.1;
+            v = chordSwell * 0.66 * w1 + snare * 0.62 * w2 + 0.08;
           } else {
             const air = 0.5 + 0.5 * Math.sin(i * 0.8 + tSec * 10.5);
-            v = (hat * 0.7 + snare * 0.45 * air + 0.06 * air) * (1 - norm * 0.34);
+            v = (hat * 0.74 + snare * 0.42 * air + 0.05 * air) * (1 - norm * (0.25 + sv.warmth * 0.28));
           }
 
           v = Math.min(1.0, Math.max(0.015, v * state.gain));
@@ -1316,14 +1721,15 @@
         state.mid = Math.min(1.15, mSum / 24);
         state.treble = Math.min(1.15, tSum / 30);
 
-        const amp = 0.2 + state.bass * 0.5 + state.mid * 0.26;
+        const amp = 0.18 + state.bass * 0.48 + state.mid * 0.26;
+        const harmFreq = 4 + Math.round(sv.complexity * 5);
         for (let i = 0; i < 256; i++) {
           const p = (i / 255) * Math.PI * 2;
           const taper = Math.sin((i / 255) * Math.PI);
           state.waveData[i] = (
-            Math.sin(p * 2.2 - tSec * 8.5) * 0.58 +
-            Math.sin(p * (6 + snare * 4) + tSec * 14.0) * 0.28 * (0.35 + state.mid) +
-            Math.sin(p * 16 - tSec * 21.0) * 0.14 * state.treble
+            Math.sin(p * 2.0 - tSec * (5.5 + sv.tempo * 6.0)) * 0.58 +
+            Math.sin(p * (harmFreq + snare * 3) + tSec * 12.5) * 0.28 * (0.25 + state.mid * sv.complexity) +
+            Math.sin(p * 15 - tSec * 19.0) * 0.14 * state.treble * (1 - sv.warmth * 0.5)
           ) * amp * taper;
         }
 
@@ -1367,7 +1773,6 @@
           if (state.simAudible) toggleSimTestTone();
           syncAudioToggleUI();
 
-          // Watch for iPadOS muting Safari's mic when Spotify plays locally on THIS same iPad
           const audioTrack = stream.getAudioTracks()[0];
           if (audioTrack) {
             audioTrack.onmute = () => {
@@ -1385,7 +1790,6 @@
             };
           }
 
-          // iPadOS pauses Spotify the instant getUserMedia activates; auto-resume via Spotify API
           if (wasPlaying && state.spotify.connected) {
             if (state.micResumeTimer) clearTimeout(state.micResumeTimer);
             state.micResumeTimer = setTimeout(async () => {
@@ -1455,6 +1859,11 @@
         state.bass = Math.min(1.25, bSum / 10);
         state.mid = Math.min(1.15, mSum / 24);
         state.treble = Math.min(1.15, tSum / 30);
+
+        const energySum = state.bass + state.mid + state.treble;
+        const instantFlux = Math.max(0, energySum - state.sonic.prevEnergySum);
+        state.sonic.prevEnergySum = energySum;
+        state.sonic.micFlux += (Math.min(1, instantFlux * 3.4) - state.sonic.micFlux) * 0.12;
 
         let sqL = 0, sqR = 0;
         for (let i = 0; i < 256; i++) {
@@ -1556,7 +1965,6 @@
         return `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
       }
 
-      // Draws a seamlessly closed C1-smooth curve through circular control points (zero polygon corners)
       function strokeSmoothClosedLoop(pts) {
         const len = pts.length;
         if (len < 3) return;
@@ -1575,38 +1983,48 @@
         ctx.stroke();
       }
 
-      // ---------------------------------------------------------
-      // MODE 1: STUDIO VINYL + SILK REACTIVE AURORA HALO
-      // ---------------------------------------------------------
+      // MODE 1: STUDIO VINYL + MATRIX-DRIVEN AURORA HALO
       function renderVinylBackdrop(tSec, dt) {
         ctx.fillStyle = '#050507';
         ctx.fillRect(0, 0, viewW, viewH);
 
-        // Anchor the reactive aurora behind the sleeve/record column on wide screens, or upper-center on portrait
-        const isWide = viewW >= 1024;
-        const anchorX = isWide ? viewW * 0.31 : viewW * 0.5;
-        const anchorY = isWide ? viewH * 0.5 : viewH * 0.35;
-        const baseR = Math.min(viewW, viewH) * (isWide ? 0.27 : 0.23);
+        const sleeveRect = vinylSleeveBox.getBoundingClientRect();
+        const unitRect = vinylUnitWrapper.getBoundingClientRect();
+        const hasLayout = sleeveRect.width > 40;
 
+        const sleeveCX = hasLayout ? (sleeveRect.left + sleeveRect.width * 0.5) : viewW * 0.30;
+        const sleeveCY = hasLayout ? (sleeveRect.top + sleeveRect.height * 0.5) : viewH * 0.50;
+        const unitCX = hasLayout ? (unitRect.left + unitRect.width * 0.46) : sleeveCX;
+        const baseR = hasLayout ? (sleeveRect.width * 0.77) : Math.min(viewW, viewH) * 0.25;
+
+        const ph = state.sonic.physics;
+        const sv = state.sonic.live;
         const p = state.palette.p;
         const s = state.palette.s;
         const a = state.palette.a;
+        const warmAmber = [255, 176, 68];
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        // 1. Volumetric Breathing Light Clouds
         for (let i = 0; i < 3; i++) {
-          const ang = tSec * (0.26 + i * 0.11) + i * 2.09;
-          const drift = 24 + i * 14;
-          const ox = anchorX + Math.cos(ang) * drift;
-          const oy = anchorY + Math.sin(ang * 0.85) * drift;
-          const rad = baseR * (1.75 + i * 0.32) + state.bass * 52;
-          const col = i === 0 ? p : (i === 1 ? s : a);
+          const ang = tSec * (ph.vinylOrbit + i * 0.09) + i * 2.09;
+          const drift = (18 + sv.energy * 20) + i * 13;
+          const ox = unitCX + Math.cos(ang) * drift;
+          const oy = sleeveCY - ph.vinylValenceLift * 0.45 + Math.sin(ang * 0.85) * drift;
+          const rad = baseR * (1.58 + sv.valence * 0.18 + i * 0.27) + state.bass * (34 + sv.energy * 26);
+          const rawCol = i === 0 ? p : (i === 1 ? s : a);
+          const col = i === 1 && ph.warmthTint > 0.3
+            ? [
+                rawCol[0] * (1 - ph.warmthTint * 0.4) + warmAmber[0] * (ph.warmthTint * 0.4),
+                rawCol[1] * (1 - ph.warmthTint * 0.4) + warmAmber[1] * (ph.warmthTint * 0.4),
+                rawCol[2] * (1 - ph.warmthTint * 0.4) + warmAmber[2] * (ph.warmthTint * 0.4)
+              ]
+            : rawCol;
 
-          const g = ctx.createRadialGradient(ox, oy, baseR * 0.2, ox, oy, rad);
-          g.addColorStop(0, rgba(col, 0.24 + state.bass * 0.15));
-          g.addColorStop(0.5, rgba(col, 0.08 + state.mid * 0.05));
+          const g = ctx.createRadialGradient(ox, oy, baseR * 0.16, ox, oy, rad);
+          g.addColorStop(0, rgba(col, 0.19 + sv.valence * 0.07 + state.bass * 0.16));
+          g.addColorStop(0.52, rgba(col, 0.07 + state.mid * 0.06));
           g.addColorStop(1, 'rgba(5, 5, 7, 0)');
 
           ctx.fillStyle = g;
@@ -1615,51 +2033,67 @@
           ctx.fill();
         }
 
-        // 2. Silk Bezier Frequency Contour Halos Around Artwork
-        const nodes = 40;
-        for (let ring = 0; ring < 2; ring++) {
+        const nodes = 56;
+        const rxScale = hasLayout ? 1.16 : 1.0;
+        const contourCX = hasLayout ? (sleeveRect.left + unitRect.width * 0.45) : sleeveCX;
+        const kLow = Math.max(2, Math.floor(ph.vinylLobes));
+        const kHigh = Math.min(10, kLow + 1);
+        const kFrac = ph.vinylLobes - kLow;
+        const maxRings = Math.ceil(ph.vinylRings);
+
+        for (let ring = 0; ring < maxRings; ring++) {
+          const ringPresence = ring < Math.floor(ph.vinylRings)
+            ? 1.0
+            : (ph.vinylRings - Math.floor(ph.vinylRings));
+          if (ringPresence <= 0.03) continue;
+
           const pts = [];
-          const col = ring === 0 ? p : s;
+          const col = ring % 2 === 0 ? p : (ring === 3 ? a : s);
+          const phaseSpeed = (1.6 + sv.tempo * 2.2) * (ring % 2 === 0 ? 1 : -0.82);
+
           for (let i = 0; i < nodes; i++) {
             const theta = (i / nodes) * Math.PI * 2;
-            const bin = Math.floor(Math.abs(Math.sin(theta * 2)) * 44);
+            const bin = Math.floor(Math.abs(Math.sin(theta * (1 + (kLow % 3)))) * 48);
             const energy = state.fftBins[bin] || 0;
-            const fluid =
-              Math.sin(theta * 4 + tSec * 2.6 + ring * 1.3) * (8 + state.mid * 18) +
-              Math.cos(theta * 3 - tSec * 2.0) * (7 + state.bass * 22);
 
-            const r = baseR * (1.02 + ring * 0.11) + energy * (44 + ring * 18) + fluid;
+            const harmLow = Math.sin(theta * kLow + tSec * phaseSpeed + ring * 1.15);
+            const harmHigh = Math.sin(theta * kHigh + tSec * phaseSpeed + ring * 1.15);
+            const primaryWave = harmLow * (1 - kFrac) + harmHigh * kFrac;
+            const overtone = Math.cos(theta * (kLow + 2) - tSec * 1.7 + ring) * sv.complexity;
+
+            const fluid =
+              primaryWave * (5 + state.mid * (11 + sv.complexity * 11)) +
+              overtone * (3 + state.bass * 12);
+
+            const r = baseR * (0.99 + ring * 0.085) + energy * (ph.vinylExcursion + ring * 9) + fluid;
             pts.push({
-              x: anchorX + Math.cos(theta) * r,
-              y: anchorY + Math.sin(theta) * r
+              x: contourCX + Math.cos(theta) * (r * rxScale),
+              y: sleeveCY + Math.sin(theta) * r
             });
           }
 
-          ctx.strokeStyle = rgba(col, ring === 0 ? 0.52 : 0.30);
-          ctx.lineWidth = ring === 0 ? 2.2 : 1.4;
-          ctx.shadowColor = rgba(col, 0.75);
-          ctx.shadowBlur = 22;
+          const baseAlpha = ring === 0 ? 0.54 : (ring === 1 ? 0.34 : 0.22);
+          ctx.strokeStyle = rgba(col, baseAlpha * ringPresence);
+          ctx.lineWidth = (ring === 0 ? 2.2 : (ring === 1 ? 1.45 : 1.1)) * (0.85 + sv.warmth * 0.25);
+          ctx.shadowColor = rgba(col, 0.72 * ringPresence);
+          ctx.shadowBlur = 18 + sv.warmth * 10;
           strokeSmoothClosedLoop(pts);
         }
 
         ctx.restore();
 
-        // 3. Authentic 33⅓ RPM Vinyl Rotation (200 deg/sec) & Micro Sub-Bass Thump
         if (state.isPlaying) {
           state.vinylAngle = (state.vinylAngle + dt * 200) % 360;
         }
-        const thump = 1 + state.bass * 0.024;
+        const thump = 1 + state.bass * (0.014 + sv.energy * 0.022);
         vinylRotor.style.transform = `rotate(${state.vinylAngle.toFixed(2)}deg)`;
         vinylBassScale.style.transform = `translateY(-50%) scale(${thump.toFixed(4)})`;
       }
 
-      // ---------------------------------------------------------
-      // MODE 2: PRECISION LOUNGE ANALOG VU + SILK SPECTRUM
-      // ---------------------------------------------------------
-      function drawPrecisionVuMeter(x, y, w, h, value, title, pCol, sCol) {
+      // MODE 2: PRECISION LOUNGE ANALOG VU + MATRIX HARMONICS
+      function drawPrecisionVuMeter(x, y, w, h, value, title, pCol, sCol, warmthTint) {
         ctx.save();
 
-        // Anodized Outer Bezel
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, 20);
         ctx.fillStyle = 'rgba(13, 13, 18, 0.9)';
@@ -1668,7 +2102,6 @@
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
         ctx.stroke();
 
-        // Recessed Inner Warm Backlit Dial Window
         const pad = 8;
         const ix = x + pad, iy = y + pad, iw = w - pad * 2, ih = h - pad * 2;
         ctx.beginPath();
@@ -1677,11 +2110,15 @@
         ctx.fill();
         ctx.clip();
 
-        // Warm Marshall/McIntosh Amber Phosphor Backlight
+        const lampCol = [
+          sCol[0] * (1 - warmthTint * 0.55) + 255 * (warmthTint * 0.55),
+          sCol[1] * (1 - warmthTint * 0.55) + 174 * (warmthTint * 0.55),
+          sCol[2] * (1 - warmthTint * 0.55) + 66 * (warmthTint * 0.55)
+        ];
         const pivotX = x + w * 0.5;
         const pivotY = y + h * 0.90;
-        const lamp = ctx.createRadialGradient(pivotX, pivotY - ih * 0.25, 8, pivotX, pivotY - ih * 0.15, iw * 0.62);
-        lamp.addColorStop(0, rgba(sCol, 0.22 + value * 0.12));
+        const lamp = ctx.createRadialGradient(pivotX, pivotY - ih * 0.25, 8, pivotX, pivotY - ih * 0.15, iw * 0.65);
+        lamp.addColorStop(0, rgba(lampCol, 0.18 + warmthTint * 0.14 + value * 0.12));
         lamp.addColorStop(0.58, rgba(pCol, 0.07));
         lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = lamp;
@@ -1692,14 +2129,12 @@
         const aEnd = -Math.PI * 0.23;
         const aZero = aStart + (aEnd - aStart) * 0.73;
 
-        // Warm Normal Scale Arc (-20 to 0 dB)
         ctx.beginPath();
         ctx.arc(pivotX, pivotY, arcR, aStart, aZero);
         ctx.strokeStyle = 'rgba(255, 184, 77, 0.68)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // Overdrive Peak Zone Arc (0 to +3 dB)
         ctx.beginPath();
         ctx.arc(pivotX, pivotY, arcR, aZero + 0.018, aEnd);
         ctx.strokeStyle = '#FF3B5C';
@@ -1709,7 +2144,6 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Precision Scale Ticks & Typography
         const ticks = [
           { t: 0.00, label: '-20' },
           { t: 0.24, label: '-10' },
@@ -1743,88 +2177,56 @@
           ctx.fillText(tk.label, pivotX + Math.cos(a) * rl, pivotY + Math.sin(a) * rl);
         });
 
-        // Subtle VU Watermark
         ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
-        ctx.fillText('VU', pivotX, pivotY - arcR * 0.42);
+        ctx.fillText('VU', pivotX, pivotY - arcR * 0.48);
 
-        // Channel Header & Diamond Peak Lamp
-        ctx.font = '700 10.5px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.fillText(title, ix + 14, iy + 18);
+        ctx.font = '600 9.5px "DM Sans", sans-serif';
+        ctx.fillStyle = 'rgba(255, 184, 77, 0.55)';
+        ctx.fillText(title, pivotX, iy + 18);
 
-        const peaking = value > 0.74;
-        const lx = ix + iw - 18, ly = iy + 18;
-        ctx.textAlign = 'right';
-        ctx.fillStyle = peaking ? '#FF3B5C' : 'rgba(255, 184, 77, 0.45)';
-        ctx.fillText(peaking ? 'PEAK' : 'dB', lx - 11, ly);
-
-        ctx.beginPath();
-        if (peaking) {
-          ctx.moveTo(lx, ly - 5);
-          ctx.lineTo(lx + 5, ly);
-          ctx.lineTo(lx, ly + 5);
-          ctx.lineTo(lx - 5, ly);
-          ctx.closePath();
-          ctx.fillStyle = '#FF3B5C';
-          ctx.shadowColor = '#FF3B5C';
-          ctx.shadowBlur = 12;
-          ctx.fill();
-        } else {
-          ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 184, 77, 0.55)';
-          ctx.fill();
-        }
-        ctx.shadowBlur = 0;
-
-        // Spring-Damped Ballistic Needle
-        const clamped = Math.min(1.03, Math.max(0, value));
-        const nAng = aStart + (aEnd - aStart) * clamped;
-        const nLen = arcR + 8;
+        const clampedVal = Math.min(1.04, Math.max(0, value));
+        const needleAngle = aStart + (aEnd - aStart) * clampedVal;
+        const needleHot = clampedVal >= 0.73;
 
         ctx.beginPath();
         ctx.moveTo(pivotX, pivotY);
-        ctx.lineTo(pivotX + Math.cos(nAng) * nLen, pivotY + Math.sin(nAng) * nLen);
-        ctx.strokeStyle = '#FFB84D';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.shadowColor = 'rgba(255, 59, 92, 0.75)';
-        ctx.shadowBlur = 12;
+        ctx.lineTo(
+          pivotX + Math.cos(needleAngle) * (arcR + 6),
+          pivotY + Math.sin(needleAngle) * (arcR + 6)
+        );
+        ctx.strokeStyle = needleHot ? '#FF3B5C' : '#FFF8EB';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = needleHot ? '#FF3B5C' : '#FFB84D';
+        ctx.shadowBlur = needleHot ? 14 : 8;
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Machined Pivot Cap
         ctx.beginPath();
-        ctx.arc(pivotX, pivotY, 8, 0, Math.PI * 2);
-        ctx.fillStyle = '#181820';
+        ctx.arc(pivotX, pivotY, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#14141c';
         ctx.fill();
-        ctx.lineWidth = 1.8;
-        ctx.strokeStyle = '#FFB84D';
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 184, 77, 0.5)';
         ctx.stroke();
-
-        // Diagonal Glass Bezel Reflection
-        const sheen = ctx.createLinearGradient(ix, iy, ix + iw * 0.4, iy + ih);
-        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
-        sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.01)');
-        sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = sheen;
-        ctx.fillRect(ix, iy, iw, ih);
 
         ctx.restore();
       }
 
-      function renderLoungeVuMode() {
+      function renderLoungeVuMode(tSec) {
         ctx.fillStyle = '#050507';
         ctx.fillRect(0, 0, viewW, viewH);
 
+        const ph = state.sonic.physics;
+        const sv = state.sonic.live;
         const p = state.palette.p;
         const s = state.palette.s;
+        const a = state.palette.a;
 
         const targetL = Math.min(1, Math.pow(state.rmsL, 0.76));
         const targetR = Math.min(1, Math.pow(state.rmsR, 0.76));
-        state.needleL += (targetL - state.needleL) * (targetL > state.needleL ? 0.34 : 0.10);
-        state.needleR += (targetR - state.needleR) * (targetR > state.needleR ? 0.34 : 0.10);
+        state.needleL += (targetL - state.needleL) * (targetL > state.needleL ? ph.vuAttack : ph.vuDecay);
+        state.needleR += (targetR - state.needleR) * (targetR > state.needleR ? ph.vuAttack : ph.vuDecay);
 
         const padX = Math.max(24, viewW * 0.08);
         const topY = Math.max(76, viewH * 0.11);
@@ -1834,15 +2236,32 @@
         const meterH = Math.min(215, Math.max(135, viewH * 0.28));
         const startX = (viewW - maxPairW) * 0.5;
 
-        // 1. Twin Studio VU Meters
-        drawPrecisionVuMeter(startX, topY, meterW, meterH, state.needleL, 'LEFT • STANMORE', p, s);
-        drawPrecisionVuMeter(startX + meterW + gap, topY, meterW, meterH, state.needleR, 'RIGHT • STANMORE', p, s);
+        drawPrecisionVuMeter(startX, topY, meterW, meterH, state.needleL, 'LEFT • STANMORE', p, s, ph.warmthTint);
+        drawPrecisionVuMeter(startX + meterW + gap, topY, meterW, meterH, state.needleR, 'RIGHT • STANMORE', p, s, ph.warmthTint);
 
-        // 2. Smooth Stereo Ribbon Wave
         const waveY = topY + meterH + Math.max(30, viewH * 0.06);
-        const waveAmp = Math.min(48, viewH * 0.075);
+        const waveAmp = Math.min(50, viewH * (0.065 + sv.energy * 0.025));
 
         ctx.save();
+        if (ph.vuHarmonicGhost > 0.08) {
+          ctx.beginPath();
+          const phaseShift = Math.floor(14 + sv.complexity * 24);
+          for (let i = 0; i < 256; i++) {
+            const x = startX + (i / 255) * maxPairW;
+            const idxB = (i + phaseShift) % 256;
+            const overtone = Math.sin((i / 255) * Math.PI * (5 + Math.round(sv.complexity * 6)) + tSec * 5.0) * 0.18 * state.mid;
+            const taper = Math.sin((i / 255) * Math.PI);
+            const y = waveY - (state.waveData[idxB] * 0.72 - overtone * taper) * waveAmp;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = rgba(a, 0.34 * ph.vuHarmonicGhost);
+          ctx.lineWidth = 1.4;
+          ctx.shadowColor = rgba(s, 0.45 * ph.vuHarmonicGhost);
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+        }
+
         ctx.beginPath();
         for (let i = 0; i < 256; i++) {
           const x = startX + (i / 255) * maxPairW;
@@ -1852,25 +2271,25 @@
         }
         const wg = ctx.createLinearGradient(startX, waveY, startX + maxPairW, waveY);
         wg.addColorStop(0, rgba(s, 0.12));
-        wg.addColorStop(0.25, rgba(s, 0.85));
+        wg.addColorStop(0.25, rgba(s, 0.88));
         wg.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
-        wg.addColorStop(0.75, rgba(p, 0.85));
+        wg.addColorStop(0.75, rgba(p, 0.88));
         wg.addColorStop(1, rgba(p, 0.12));
 
         ctx.strokeStyle = wg;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.0 + sv.warmth * 0.9;
         ctx.shadowColor = rgba(p, 0.7);
         ctx.shadowBlur = 16;
         ctx.stroke();
         ctx.restore();
 
-        // 3. 56-Band Silk OLED Spectrum (Cleanly Above Bottom Metadata Bar)
-        const specFloor = viewH - 122;
+        const vuBarRect = stageVuBar.getBoundingClientRect();
+        const specFloor = (vuBarRect.height > 20 ? vuBarRect.top : viewH - 104) - 26;
         const specTopLimit = waveY + waveAmp + 16;
-        const maxBarH = Math.max(64, specFloor - specTopLimit);
+        const maxBarH = Math.max(58, specFloor - specTopLimit);
         const bars = 56;
         const slot = maxPairW / bars;
-        const barW = Math.max(3, slot * 0.62);
+        const barW = Math.max(2.4, slot * ph.vuBarFill);
 
         ctx.save();
         for (let i = 0; i < bars; i++) {
@@ -1891,13 +2310,11 @@
           ctx.roundRect(bx, by, barW, bh, 99);
           ctx.fill();
 
-          // Subtle OLED Floor Reflection
-          ctx.fillStyle = rgba(s, 0.12);
+          ctx.fillStyle = rgba(s, 0.08 + ph.warmthTint * 0.11);
           ctx.beginPath();
-          ctx.roundRect(bx, specFloor + 3, barW, Math.min(18, bh * 0.22), 99);
+          ctx.roundRect(bx, specFloor + 3, barW, Math.min(22, bh * (0.16 + sv.warmth * 0.14)), 99);
           ctx.fill();
 
-          // Floating Peak Ember
           const py = specFloor - Math.max(6, pk * maxBarH) - 4;
           ctx.fillStyle = '#FFB84D';
           ctx.fillRect(bx, py, barW, 2);
@@ -1905,48 +2322,52 @@
         ctx.restore();
       }
 
-      // ---------------------------------------------------------
-      // MODE 3: SILK RIBBON & VOLUMETRIC FLOW CANVAS
-      // ---------------------------------------------------------
+      // MODE 3: MATRIX-DRIVEN SILK RIBBON & VORTEX FLOW CANVAS
       function renderNeonFlowMode(tSec) {
-        ctx.fillStyle = 'rgba(5, 5, 7, 0.15)';
+        const ph = state.sonic.physics;
+        const sv = state.sonic.live;
+
+        ctx.fillStyle = `rgba(5, 5, 7, ${ph.flowTrailFade.toFixed(3)})`;
         ctx.fillRect(0, 0, viewW, viewH);
 
         const p = state.palette.p;
         const s = state.palette.s;
         const a = state.palette.a;
 
-        const velocity = (1.15 + state.bass * 3.1 + state.mid * 1.4) * (state.isPlaying ? 1 : 0.25);
-        const scale = 0.0022 + state.treble * 0.0012;
+        const velocity = (0.95 + state.bass * 2.8 + state.mid * 1.35) * ph.flowVelocity * (state.isPlaying ? 1 : 0.25);
+        const scale = ph.flowCurlScale + state.treble * 0.0010;
+        const eddyTwist = 0.55 + sv.complexity * 1.45;
+        const buoyancyY = -ph.flowBuoyancy * (0.65 + state.mid * 0.65);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        // Soft Breathing Ambient Core
         const cx = viewW * (0.5 + Math.sin(tSec * 0.22) * 0.12);
-        const cy = viewH * (0.46 + Math.cos(tSec * 0.18) * 0.10);
-        const coreR = Math.min(viewW, viewH) * (0.40 + state.bass * 0.20);
+        const cy = viewH * (0.48 - ph.flowBuoyancy * 0.12 + Math.cos(tSec * 0.18) * 0.10);
+        const coreR = Math.min(viewW, viewH) * (0.38 + sv.valence * 0.10 + state.bass * 0.20);
         const aura = ctx.createRadialGradient(cx, cy, 12, cx, cy, coreR);
-        aura.addColorStop(0, rgba(p, 0.045 + state.bass * 0.05));
-        aura.addColorStop(0.55, rgba(s, 0.02));
+        aura.addColorStop(0, rgba(p, 0.04 + state.bass * 0.055));
+        aura.addColorStop(0.55, rgba(s, 0.018 + ph.warmthTint * 0.02));
         aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = aura;
         ctx.fillRect(0, 0, viewW, viewH);
 
-        // Multi-Segment Silk Filament Ribbons
         for (let i = 0; i < state.ribbons.length; i++) {
           const rb = state.ribbons[i];
 
-          const n1 = Math.sin(rb.x * scale + tSec * 0.65) + Math.cos(rb.y * scale - tSec * 0.52);
-          const n2 = Math.cos((rb.x - rb.y) * scale * 0.65 + tSec * 0.4 + state.mid * 1.5);
+          const n1 = Math.sin(rb.x * scale + tSec * (0.45 + sv.tempo * 0.45)) +
+                     Math.cos(rb.y * scale - tSec * 0.48);
+          const n2 = Math.cos((rb.x - rb.y) * scale * eddyTwist + tSec * 0.4 + state.mid * (1.1 + sv.complexity));
           const angle = (n1 + n2) * Math.PI;
 
           rb.x += Math.cos(angle) * velocity * rb.speed;
-          rb.y += Math.sin(angle) * velocity * rb.speed;
+          rb.y += Math.sin(angle) * velocity * rb.speed + buoyancyY;
 
           if (rb.x < -30 || rb.x > viewW + 30 || rb.y < -30 || rb.y > viewH + 30) {
             rb.x = Math.random() * viewW;
-            rb.y = Math.random() * viewH;
+            rb.y = ph.flowBuoyancy > 0.22 && Math.random() < 0.45
+              ? viewH + 10
+              : (ph.flowBuoyancy < -0.22 && Math.random() < 0.45 ? -10 : Math.random() * viewH);
             for (let k = 0; k < rb.trail.length; k++) {
               rb.trail[k].x = rb.x;
               rb.trail[k].y = rb.y;
@@ -1958,7 +2379,7 @@
           rb.trail.unshift({ x: rb.x, y: rb.y });
 
           const col = rb.colorMix < 0.46 ? p : (rb.colorMix < 0.84 ? s : a);
-          const alpha = Math.min(0.85, 0.20 + state.bass * 0.30 + state.treble * 0.22);
+          const alpha = Math.min(0.88, 0.18 + sv.valence * 0.08 + state.bass * 0.28 + state.treble * 0.22);
 
           ctx.beginPath();
           ctx.moveTo(rb.trail[0].x, rb.trail[0].y);
@@ -1968,7 +2389,7 @@
             ctx.quadraticCurveTo(rb.trail[k].x, rb.trail[k].y, mx, my);
           }
           ctx.strokeStyle = rgba(col, alpha);
-          ctx.lineWidth = rb.width * (0.8 + state.bass * 0.65);
+          ctx.lineWidth = rb.width * ph.flowStrokeScale * (0.78 + state.bass * 0.62);
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -1986,14 +2407,12 @@
         prevTime = now;
         const tSec = now / 1000;
 
-        // 1. Local Track Clock Progression
         if (state.isPlaying && now - state.lastSecondTick >= 1000) {
           state.lastSecondTick = now;
           state.track.progressSec = (state.track.progressSec + 1) % Math.max(1, state.track.durationSec + 1);
           updateProgressDOM();
         }
 
-        // 2. Smooth Palette Transitions
         lerpRgb(state.palette.p, state.palette.targetP, 0.045);
         lerpRgb(state.palette.s, state.palette.targetS, 0.045);
         lerpRgb(state.palette.a, state.palette.targetA, 0.045);
@@ -2009,17 +2428,49 @@
         underShelfGlow.style.background =
           `radial-gradient(ellipse 70% 100% at 50% 100%, ${rgba(state.palette.p, 0.26 + state.bass * 0.14)}, ${rgba(state.palette.s, 0.09)} 55%, transparent 80%)`;
 
-        // 3. Step Audio Analyzer
         if (state.audioSource === 'mic') stepLiveMicAudio();
         else stepSimulatedAudio(tSec);
 
-        // Live Calibration Bar inside Drawer
+        const sc = state.sonic.current;
+        const st = state.sonic.target;
+        const kVec = 0.035;
+        sc.energy += (st.energy - sc.energy) * kVec;
+        sc.valence += (st.valence - sc.valence) * kVec;
+        sc.tempo += (st.tempo - sc.tempo) * kVec;
+        sc.warmth += (st.warmth - sc.warmth) * kVec;
+        sc.complexity += (st.complexity - sc.complexity) * kVec;
+
+        if (state.audioSource === 'mic') {
+          const micLoud = clamp01((state.bass * 0.5 + state.mid * 0.35 + state.treble * 0.25) * 1.15);
+          const totalBand = state.bass + state.mid + state.treble + 0.001;
+          const micWarm = clamp01((state.bass + state.mid * 0.45) / totalBand);
+          state.sonic.live.energy = clamp01(sc.energy * 0.80 + micLoud * 0.20);
+          state.sonic.live.valence = sc.valence;
+          state.sonic.live.tempo = sc.tempo;
+          state.sonic.live.warmth = clamp01(sc.warmth * 0.82 + micWarm * 0.18);
+          state.sonic.live.complexity = clamp01(sc.complexity * 0.80 + state.sonic.micFlux * 0.20);
+        } else {
+          state.sonic.live.energy = sc.energy;
+          state.sonic.live.valence = sc.valence;
+          state.sonic.live.tempo = sc.tempo;
+          state.sonic.live.warmth = sc.warmth;
+          state.sonic.live.complexity = sc.complexity;
+        }
+
+        state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
+
+        if (now - state.lastDnaDomTick > 260) {
+          state.lastDnaDomTick = now;
+          if (!document.getElementById('drawerBackdrop').classList.contains('hidden')) {
+            updateSonicDnaDOM(false);
+          }
+        }
+
         const levelPct = Math.min(100, Math.round((state.bass * 0.55 + state.mid * 0.45) * 100));
         document.getElementById('drawerLiveMeter').style.width = levelPct + '%';
 
-        // 4. Render Active Stage
         if (state.mode === 'vinyl') renderVinylBackdrop(tSec, dt);
-        else if (state.mode === 'vu') renderLoungeVuMode();
+        else if (state.mode === 'vu') renderLoungeVuMode(tSec);
         else renderNeonFlowMode(tSec);
 
         requestAnimationFrame(animate);
@@ -2121,7 +2572,6 @@
       }
 
       async function bootSpotifyAuth() {
-        // Hydrate from triple-persistence (Hardcoded constant -> LocalStorage -> IndexedDB)
         const storedId = await StorageVault.get('sp_client_id', HARDCODED_SPOTIFY_CLIENT_ID);
         state.spotify.clientId = normalizeClientId(HARDCODED_SPOTIFY_CLIENT_ID || storedId || '');
         state.spotify.accessToken = await StorageVault.get('sp_access_token', '');
@@ -2169,7 +2619,6 @@
           return;
         }
 
-        // Silent auto-login on boot using stored refresh/access token
         if (state.spotify.accessToken && Date.now() < state.spotify.expiresAt - 120000) {
           updateSpotifyStatusUI(true);
           startSpotifyPolling();
@@ -2261,7 +2710,17 @@
           const trackKey = `${state.track.title}|${state.track.artist}`;
           if (trackKey !== state.spotify.lastTrackKey) {
             state.spotify.lastTrackKey = trackKey;
-            resolveLiveTrackBpm(state.track.title, state.track.artist);
+            const primaryArtistObj = (data.item.artists && data.item.artists[0]) || {};
+            delete state.track.sonicVector;
+            resolveLiveTrackTelemetry({
+              title: state.track.title,
+              artist: state.track.artist,
+              artistId: primaryArtistObj.id || '',
+              releaseDate: (data.item.album && data.item.album.release_date) || '',
+              popularity: data.item.popularity,
+              explicit: Boolean(data.item.explicit),
+              durationSec: state.track.durationSec
+            });
           }
 
           if (coverUrl !== state.spotify.lastCoverUrl) {
@@ -2303,7 +2762,6 @@
         loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
       }
 
-      // Export Standalone HTML with Client ID Permanently Baked Into Source
       async function exportBakedHtmlFile() {
         const cid = normalizeClientId(document.getElementById('clientIdField').value || state.spotify.clientId).replace(/[^a-zA-Z0-9_-]/g, '');
         if (!cid) {
@@ -2459,22 +2917,31 @@
         const savedMode = await StorageVault.get('pref_mode', 'vinyl');
         const savedGain = parseFloat(await StorageVault.get('pref_gain', '1.25'));
         const savedGate = parseInt(await StorageVault.get('pref_gate', '8'), 10);
+        const savedDepth = parseFloat(await StorageVault.get('pref_matrix_depth', '1.15'));
 
         if (state.modesOrder.includes(savedMode)) setMode(savedMode, false);
+
         if (!Number.isNaN(savedGain)) {
           state.gain = savedGain;
           document.getElementById('gainRange').value = String(savedGain);
           document.getElementById('gainReadout').textContent = savedGain.toFixed(2) + 'x';
         }
+
         if (!Number.isNaN(savedGate)) {
           state.noiseGate = savedGate / 100;
           document.getElementById('gateRange').value = String(savedGate);
           document.getElementById('gateReadout').textContent = savedGate + '%';
         }
+
+        if (!Number.isNaN(savedDepth)) {
+          state.matrixDepth = savedDepth;
+          document.getElementById('matrixDepthRange').value = String(savedDepth);
+          document.getElementById('matrixDepthReadout').textContent = savedDepth.toFixed(2) + 'x';
+          state.sonic.physics = multiplySonicMatrix(state.sonic.live, savedDepth);
+        }
       }
 
       function bindInteractions() {
-        // Mode Tabs
         document.querySelectorAll('.mode-tab').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2483,7 +2950,6 @@
           });
         });
 
-        // Transport
         document.getElementById('btnPlayPause').addEventListener('click', async (e) => {
           e.stopPropagation();
           setPlayingState(!state.isPlaying);
@@ -2515,7 +2981,6 @@
           wakeControlDock();
         });
 
-        // Scrubber Bars (Seek in Demo or Spotify)
         document.querySelectorAll('[data-scrubber="true"]').forEach(scrub => {
           scrub.addEventListener('click', async (e) => {
             e.stopPropagation();
@@ -2536,7 +3001,6 @@
           });
         });
 
-        // One-Tap Mic / Sim Toggle
         document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
           e.stopPropagation();
           if (state.audioSource === 'mic') disableLiveMic();
@@ -2544,7 +3008,6 @@
           wakeControlDock();
         });
 
-        // Studio Drawer Open/Close
         const drawerBackdrop = document.getElementById('drawerBackdrop');
         const openDrawer = () => {
           document.getElementById('redirectUriField').value = getCleanRedirectUri();
@@ -2566,14 +3029,12 @@
           if (e.target === drawerBackdrop) closeDrawer();
         });
 
-        // Save Client ID immediately on input/paste so user never re-types it
         document.getElementById('clientIdField').addEventListener('input', (e) => {
           const val = normalizeClientId(e.target.value);
           state.spotify.clientId = val;
           StorageVault.set('sp_client_id', val);
         });
 
-        // Copy Redirect URI
         document.getElementById('btnCopyUri').addEventListener('click', () => {
           const input = document.getElementById('redirectUriField');
           input.select();
@@ -2586,12 +3047,10 @@
           } catch (e) {}
         });
 
-        // Spotify Connect, Unlink & Bake HTML Export
         document.getElementById('btnConnectSpotify').addEventListener('click', beginSpotifyAuth);
         document.getElementById('btnDisconnectSpotify').addEventListener('click', unlinkSpotify);
         document.getElementById('btnExportBakedHtml').addEventListener('click', exportBakedHtmlFile);
 
-        // Gain & Gate Sliders (Persisted)
         const gainRange = document.getElementById('gainRange');
         gainRange.addEventListener('input', () => {
           state.gain = parseFloat(gainRange.value);
@@ -2607,7 +3066,15 @@
           StorageVault.set('pref_gate', pct);
         });
 
-        // Drawer Utilities
+        const matrixDepthRange = document.getElementById('matrixDepthRange');
+        matrixDepthRange.addEventListener('input', () => {
+          state.matrixDepth = parseFloat(matrixDepthRange.value);
+          document.getElementById('matrixDepthReadout').textContent = state.matrixDepth.toFixed(2) + 'x';
+          state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
+          updateSonicDnaDOM(false);
+          StorageVault.set('pref_matrix_depth', state.matrixDepth);
+        });
+
         document.getElementById('btnToggleWake').addEventListener('click', () => requestScreenWakeLock(false));
         document.getElementById('btnToggleTestTone').addEventListener('click', toggleSimTestTone);
 
@@ -2627,7 +3094,6 @@
           }
         });
 
-        // Fullscreen
         document.getElementById('btnFullscreen').addEventListener('click', async (e) => {
           e.stopPropagation();
           const icon = document.getElementById('fullscreenIcon');
@@ -2649,7 +3115,6 @@
           document.getElementById('noticeBanner').classList.add('hidden');
         });
 
-        // Background Tap Toggles Floating Dock Cleanly (True Wall-Art Resting State)
         window.addEventListener('click', (e) => {
           if (e.target.closest('header, aside, button, input, [data-scrubber="true"], #noticeBanner')) return;
           if (controlDock.classList.contains('dock-hidden')) {
@@ -2661,7 +3126,6 @@
 
         window.addEventListener('mousemove', wakeControlDock, { passive: true });
 
-        // Swipe Left / Right Anywhere to Switch Visualizers
         let startX = 0, startY = 0, ignoreSwipe = false;
         window.addEventListener('touchstart', (e) => {
           if (e.touches.length === 1) {
@@ -2680,7 +3144,6 @@
           }
         }, { passive: true });
 
-        // Keyboard Shortcuts
         window.addEventListener('keydown', (e) => {
           if (e.target.tagName === 'INPUT') return;
           if (e.key === 'ArrowRight') cycleMode(1, true);
