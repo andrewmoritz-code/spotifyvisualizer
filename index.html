@@ -45,12 +45,14 @@
       --p-rgb: 255, 59, 92;     /* Primary reactive accent */
       --s-rgb: 255, 184, 77;    /* Secondary warm gold accent */
       --a-rgb: 242, 237, 228;   /* Highlight / porcelain accent */
-      --sleeve-size: clamp(190px, min(26vw, 35vh), 320px);
+      --sleeve-size: clamp(190px, min(32vw, 33vh), 315px);
+      --vu-art-size: clamp(144px, min(18vw, 22vh), 208px);
     }
 
-    @media (max-width: 1023px) {
+    @media (max-width: 767px) {
       :root {
-        --sleeve-size: clamp(185px, min(46vw, 29vh), 280px);
+        --sleeve-size: clamp(175px, min(48vw, 28vh), 255px);
+        --vu-art-size: clamp(112px, min(26vw, 17vh), 152px);
       }
     }
 
@@ -133,7 +135,7 @@
     /* True Bounding-Box Sleeve + Emerging 12-inch Vinyl (Zero Column Collision) */
     .vinyl-assembly {
       position: relative;
-      width: calc(var(--sleeve-size) * 1.44);
+      width: calc(var(--sleeve-size) * 1.46);
       height: var(--sleeve-size);
       flex-shrink: 0;
     }
@@ -274,20 +276,18 @@
 <body class="bg-obsidian text-white select-none overflow-hidden">
 
   <!-- ========================================================= -->
-  <!-- FULL-BLEED 60FPS OLED CANVAS                              -->
+  <!-- FULLSCREEN 60FPS REACTIVE CANVAS & AMBIENT SHELF GLOW     -->
   <!-- ========================================================= -->
-  <canvas id="visualizerCanvas" class="fixed inset-0 w-full h-full block z-0"></canvas>
-
-  <!-- Subtle bottom edge warm ambient glow harmonizing with the LIVE JAZZ neon sign below the shelf -->
-  <div id="underShelfGlow" class="fixed inset-x-0 bottom-0 h-28 pointer-events-none z-[1] opacity-45 transition-opacity duration-700"></div>
+  <canvas id="visualizerCanvas" class="fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
+  <div id="underShelfGlow" class="fixed inset-x-0 bottom-0 h-48 pointer-events-none z-[1] transition-opacity duration-700"></div>
 
   <!-- ========================================================= -->
-  <!-- MODE 1 STAGE: EDITORIAL GALLERY SLEEVE + 12" VINYL        -->
+  <!-- MODE 1 STAGE: CENTERED GALLERY POSTER SLEEVE + 12" VINYL  -->
   <!-- ========================================================= -->
-  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-8 sm:px-14 lg:px-20 py-14 pointer-events-none">
-    <div class="w-full max-w-[1160px] flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-14 xl:gap-20">
+  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-8 sm:px-14 pt-16 pb-10 pointer-events-none">
+    <div class="w-full max-w-xl flex flex-col items-center justify-center text-center gap-12 sm:gap-14">
 
-      <!-- Left Unit: True-Width Square Sleeve + Emerging 33⅓ RPM Micro-Groove Vinyl -->
+      <!-- Top Shrine: Centered Square Sleeve + Emerging 33⅓ RPM Micro-Groove Vinyl -->
       <div id="vinylUnitWrapper" class="vinyl-assembly">
 
         <!-- Emerging 12-Inch Vinyl Disc (Contained cleanly inside assembly width) -->
@@ -323,10 +323,10 @@
 
       </div>
 
-      <!-- Right Column: 10-Foot Wall-Mount Editorial Typography & Hairline Progress -->
-      <div class="relative z-30 flex-1 min-w-0 max-w-xl w-full flex flex-col items-center lg:items-start text-center lg:text-left pointer-events-auto">
+      <!-- Bottom Stack: Symmetrical Gallery Typography & Scrubber (Matches Canvas Layout on iPad) -->
+      <div class="relative z-30 w-full max-w-md flex flex-col items-center text-center pointer-events-auto">
         <!-- Context / Playlist Eyebrow -->
-        <div class="inline-flex items-center gap-2 mb-3 max-w-full">
+        <div class="inline-flex items-center justify-center gap-2 mb-2.5 max-w-full">
           <span id="vinylAccentDot" class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
           <span id="vinylContextText" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/60 truncate">
             Yessica &amp; Andrew SUPER BLEND
@@ -334,23 +334,23 @@
         </div>
 
         <!-- Display Track Title -->
-        <h1 id="vinylTitleText" class="title-clamp font-display text-3xl sm:text-4xl xl:text-[2.75rem] font-bold tracking-[-0.02em] text-white mb-2 max-w-full">
+        <h1 id="vinylTitleText" class="title-clamp font-display text-3xl sm:text-4xl xl:text-[2.65rem] font-bold tracking-[-0.02em] text-white mb-1.5 max-w-full">
           Strange Mercy
         </h1>
 
         <!-- Artist -->
-        <p id="vinylArtistText" class="text-lg sm:text-xl font-medium text-white/65 leading-normal truncate max-w-full mb-7">
+        <p id="vinylArtistText" class="text-base sm:text-xl font-medium text-white/65 leading-normal truncate max-w-full mb-5">
           St. Vincent
         </p>
 
         <!-- Tactile Hairline Scrubber -->
-        <div class="w-full max-w-md mb-5">
+        <div class="w-full mb-4">
           <div data-scrubber="true" class="scrubber-group w-full">
             <div class="scrubber-track w-full">
               <div id="vinylProgressFill" class="h-full rounded-full transition-[width] duration-300" style="width: 78%;"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between text-[11px] font-medium text-white/45 tabular-nums mt-1">
+          <div class="flex items-center justify-between text-[11px] font-medium text-white/45 tabular-nums mt-0.5">
             <span class="js-time-current">3:28</span>
             <span class="js-time-duration">4:28</span>
           </div>
@@ -371,41 +371,44 @@
   </main>
 
   <!-- ========================================================= -->
-  <!-- MODE 2 STAGE: LOUNGE VU BOTTOM GALLERY METADATA BAR       -->
+  <!-- MODE 2 STAGE: LOUNGE VU CENTERPIECE BRIDGE & TRACK DECK   -->
   <!-- ========================================================= -->
-  <section id="stageVuBar" class="stage-transition stage-inactive fixed inset-x-0 bottom-6 z-10 px-6 flex justify-center pointer-events-none">
-    <div class="glass-plaque pointer-events-auto w-full max-w-3xl rounded-2xl px-4 py-3.5 flex items-center gap-4 relative overflow-hidden">
-      <img id="vuAlbumArt" alt="Album Cover" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 shadow-md" src="" />
+  <section id="stageVuBar" class="stage-transition stage-inactive fixed inset-x-0 top-[68px] sm:top-[74px] z-10 px-6 flex flex-col items-center pointer-events-none">
+    <!-- Centerpiece Hero Album Jacket (Flanked Left & Right by Twin Analog VU Meters on Canvas) -->
+    <div id="vuCenterArtBox"
+      style="width: var(--vu-art-size); height: var(--vu-art-size);"
+      class="pointer-events-auto relative rounded-2xl overflow-hidden bg-[#111116] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.88)] shrink-0">
+      <img id="vuAlbumArt" alt="Album Cover" class="w-full h-full object-cover transition-opacity duration-500" src="" />
+      <div class="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/10 pointer-events-none"></div>
+    </div>
 
-      <div class="flex-1 min-w-0">
-        <p id="vuContextText" class="text-[10px] font-semibold uppercase tracking-[0.15em] text-amberGold/90 truncate mb-0.5">
+    <!-- Editorial Now-Playing Console Strip Below the 3-Bay VU Bridge -->
+    <div id="vuMetaDeck" class="pointer-events-auto mt-4 w-full max-w-lg flex flex-col items-center text-center px-3">
+      <div class="inline-flex items-center gap-2 mb-1 max-w-full">
+        <span class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
+        <p id="vuContextText" class="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-amberGold/90 truncate">
           Yessica &amp; Andrew SUPER BLEND
         </p>
-        <div class="flex items-baseline gap-2.5">
-          <h2 id="vuTitleText" class="font-display text-lg sm:text-xl font-bold text-white truncate">
-            Strange Mercy
-          </h2>
-          <span class="text-white/25 hidden sm:inline">•</span>
-          <p id="vuArtistText" class="text-sm font-medium text-white/65 truncate">
-            St. Vincent
-          </p>
-        </div>
+        <span class="text-white/25 text-xs">•</span>
+        <span class="js-device-name text-[10.5px] sm:text-[11px] font-semibold text-white/60 truncate shrink-0">STANMORE II • Lossless</span>
       </div>
 
-      <div class="hidden sm:flex flex-col items-end gap-1 shrink-0">
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08]">
-          <i class="ph-fill ph-speaker-hifi text-amberGold text-xs"></i>
-          <span class="js-device-name text-[11px] font-semibold text-white/80">STANMORE II • Lossless</span>
-        </div>
-        <span class="text-[11px] font-medium text-white/45 tabular-nums">
-          <span class="js-time-current">3:28</span> / <span class="js-time-duration">4:28</span>
-        </span>
-      </div>
+      <h2 id="vuTitleText" class="font-display text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-white leading-tight truncate max-w-full">
+        Strange Mercy
+      </h2>
+      <p id="vuArtistText" class="text-sm sm:text-base font-medium text-white/65 truncate max-w-full mt-0.5 mb-2.5">
+        St. Vincent
+      </p>
 
-      <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
-        <div class="w-full h-[2.5px] bg-white/10">
-          <div id="vuProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
+      <!-- Console Scrubber + Timestamps -->
+      <div class="w-full max-w-sm flex items-center gap-3">
+        <span class="js-time-current text-[11px] font-medium text-white/45 tabular-nums w-8 text-right">3:28</span>
+        <div data-scrubber="true" class="scrubber-group flex-1">
+          <div class="scrubber-track w-full">
+            <div id="vuProgressFill" class="h-full rounded-full transition-[width] duration-300" style="width: 78%;"></div>
+          </div>
         </div>
+        <span class="js-time-duration text-[11px] font-medium text-white/45 tabular-nums w-8 text-left">4:28</span>
       </div>
     </div>
   </section>
@@ -540,10 +543,17 @@
             <h2 class="font-display text-lg font-bold text-white">Studio Setup &amp; Tuning</h2>
             <p class="text-xs text-white/50">One-time Spotify link &amp; Marshall room calibration</p>
           </div>
-          <button id="btnCloseDrawer" type="button"
-            class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/15 flex items-center justify-center text-white/80">
-            <i class="ph-bold ph-x text-lg"></i>
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnReloadApp" type="button" title="Pull latest GitHub Pages update"
+              class="h-10 px-3 rounded-full bg-white/[0.06] hover:bg-white/15 flex items-center gap-1.5 text-xs font-semibold text-amberGold">
+              <i class="ph-bold ph-arrows-clockwise text-sm"></i>
+              <span>Refresh</span>
+            </button>
+            <button id="btnCloseDrawer" type="button"
+              class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/15 flex items-center justify-center text-white/80">
+              <i class="ph-bold ph-x text-lg"></i>
+            </button>
+          </div>
         </div>
 
         <!-- SECTION 1: SPOTIFY ONE-TIME PERSISTENT LINK -->
@@ -696,7 +706,47 @@
           </div>
         </div>
 
-        <!-- SECTION 4: PREVIEW CRATE (FOR OFFLINE / PALETTE BENCH TESTING) -->
+        <!-- SECTION 4: LOTUS LANTERN / ELK-BLEDOM RECORD CABINET SYNC -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i id="bleLampIcon" class="ph-fill ph-lightbulb-filament text-xl text-amberGold shrink-0"></i>
+              <div class="min-w-0">
+                <span class="block text-xs font-bold uppercase tracking-wider text-white/80">Record Cabinet Light</span>
+                <p id="bleStatusSub" class="text-[11px] text-white/45 truncate">Lotus Lantern (ELK-BLEDOM) BLE Sync</p>
+              </div>
+            </div>
+            <button id="btnPairCabinetLight" type="button"
+              class="h-9 px-3.5 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all">
+              Pair Light
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button type="button" data-ble-mode="aura"
+              class="ble-mode-btn h-9 rounded-xl bg-amberGold/15 border border-amberGold/50 text-amberGold text-[11px] font-semibold transition-all">
+              Album Aura
+            </button>
+            <button type="button" data-ble-mode="pulse"
+              class="ble-mode-btn h-9 rounded-xl bg-white/[0.04] border border-white/10 text-white/65 text-[11px] font-semibold transition-all">
+              Beat Pulse
+            </button>
+            <button type="button" data-ble-mode="hwmic"
+              class="ble-mode-btn h-9 rounded-xl bg-white/[0.04] border border-white/10 text-white/65 text-[11px] font-semibold transition-all">
+              Puck Mic
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-white/70 font-medium">Cabinet Brightness</span>
+              <span id="bleBriReadout" class="text-amberGold font-semibold tabular-nums">80%</span>
+            </div>
+            <input id="bleBriRange" type="range" min="10" max="100" step="5" value="80" class="w-full" />
+          </div>
+        </div>
+
+        <!-- SECTION 5: PREVIEW CRATE (FOR OFFLINE / PALETTE BENCH TESTING) -->
         <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-white/70">Preview Crate</span>
@@ -973,10 +1023,10 @@
       // Transformation Matrix W: maps centered 5D Sonic Vector [Energy, Valence, Tempo, Warmth, Complexity]
       // into continuous visual physics parameters across Vinyl, Lounge VU, and Flow modes:
       const SONIC_MATRIX_SPEC = {
-        // Mode 1: Vinyl Halo Geometry & Cloud Turbulence
+        // Mode 1: Vinyl Halo Geometry & Cloud Turbulence (Calibrated for zero text collision)
         vinylLobes:      { bias: 4.50,    min: 2.00,   max: 9.00,   w: [ 1.80,  0.40,  0.80, -2.20,  3.60] },
         vinylRings:      { bias: 2.45,    min: 2.00,   max: 4.00,   w: [ 1.10,  0.20,  0.30, -0.65,  1.55] },
-        vinylExcursion:  { bias: 35.0,    min: 16.0,   max: 72.0,   w: [28.00,  6.00, 10.00, -8.00, 14.00] },
+        vinylExcursion:  { bias: 22.0,    min: 10.0,   max: 40.0,   w: [16.00,  4.00,  6.00, -5.00,  8.00] },
         vinylOrbit:      { bias: 0.26,    min: 0.09,   max: 0.64,   w: [ 0.18,  0.10,  0.24, -0.10,  0.08] },
         vinylValenceLift:{ bias: 0.00,    min: -34.0,  max: 34.0,   w: [ 6.00, 44.00,  4.00,  6.00, -6.00] },
 
@@ -1122,6 +1172,233 @@
           telemetryCache: {},
           artistCache: {},
           contextCache: {}
+        },
+
+        cabinet: {
+          connected: false,
+          device: null,
+          characteristic: null,
+          encrypted: false,
+          mode: 'aura',
+          brightness: 80,
+          busy: false,
+          lastWriteMs: 0,
+          lastR: -1,
+          lastG: -1,
+          lastB: -1
+        }
+      };
+
+      // =========================================================
+      // 3B. LOTUS LANTERN / ELK-BLEDOM WEB BLUETOOTH ENGINE
+      // =========================================================
+      const BLEDOM_XOR_KEY = [0x3b, 0x9d, 0x81, 0x39, 0x9f, 0x2c, 0x22, 0x06, 0x81];
+
+      const CabinetLight = {
+        isSupported() {
+          return typeof navigator !== 'undefined' && Boolean(navigator.bluetooth);
+        },
+
+        packFrame(len, cmd, p1, p2, p3, p4, p5) {
+          const buf = new Uint8Array([
+            0x7e,
+            len & 0xff,
+            cmd & 0xff,
+            p1 & 0xff,
+            p2 & 0xff,
+            p3 & 0xff,
+            p4 & 0xff,
+            p5 & 0xff,
+            0xef
+          ]);
+          if (state.cabinet.encrypted && (cmd === 0x01 || cmd === 0x03 || cmd === 0x04)) {
+            for (let i = 0; i < 9; i++) buf[i] ^= BLEDOM_XOR_KEY[i];
+          }
+          return buf;
+        },
+
+        async writeRaw(frame) {
+          const cab = state.cabinet;
+          if (!cab.connected || !cab.characteristic || cab.busy) return;
+          cab.busy = true;
+          try {
+            if (cab.characteristic.writeValueWithoutResponse) {
+              await cab.characteristic.writeValueWithoutResponse(frame);
+            } else {
+              await cab.characteristic.writeValue(frame);
+            }
+          } catch (e) {
+            // BLEDOM pucks occasionally drop single GATT packets; ignore transient busy errors
+          } finally {
+            cab.busy = false;
+          }
+        },
+
+        async pairOrToggle() {
+          if (state.cabinet.connected) {
+            this.disconnect();
+            return;
+          }
+
+          if (!this.isSupported()) {
+            showNotice(
+              'Web Bluetooth Browser Needed on iPad',
+              'Apple disables Web Bluetooth in stock iPad Safari. Open this same URL in Bluefy (free on iPad App Store) or Chrome on your Android phone to pair your Lotus Lantern cabinet light—remember to force-close the Lotus Lantern phone app first so the puck advertises!'
+            );
+            return;
+          }
+
+          try {
+            let device;
+            try {
+              device = await navigator.bluetooth.requestDevice({
+                filters: [
+                  { namePrefix: 'ELK' },
+                  { namePrefix: 'LED' },
+                  { namePrefix: 'XSL' },
+                  { namePrefix: 'BLEDOM' },
+                  { services: [0xfff0] }
+                ],
+                optionalServices: [0xfff0, '0000fff0-0000-1000-8000-00805f9b34fb']
+              });
+            } catch (filterErr) {
+              if (filterErr && filterErr.name === 'NotFoundError') return;
+              device = await navigator.bluetooth.requestDevice({
+                acceptAllDevices: true,
+                optionalServices: [0xfff0, '0000fff0-0000-1000-8000-00805f9b34fb']
+              });
+            }
+
+            if (!device) return;
+            device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+            await this.connectGatt(device);
+          } catch (err) {
+            if (err && err.name === 'NotFoundError') return;
+            showNotice(
+              'Cabinet Light Pairing Failed',
+              (err && err.message) || 'Force-close the Lotus Lantern app on your phone so the controller accepts a new BLE connection.'
+            );
+          }
+        },
+
+        async connectGatt(device) {
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(0xfff0);
+          let characteristic = null;
+          try {
+            characteristic = await service.getCharacteristic(0xfff3);
+          } catch (e) {
+            const chars = await service.getCharacteristics();
+            characteristic = chars.find(c => c.properties.writeWithoutResponse || c.properties.write) || chars[0];
+          }
+
+          const devName = device.name || 'ELK-BLEDOM';
+          state.cabinet.device = device;
+          state.cabinet.characteristic = characteristic;
+          state.cabinet.encrypted = devName.startsWith('ELK-*');
+          state.cabinet.connected = true;
+          state.cabinet.lastR = -1;
+
+          this.syncUI();
+
+          await this.writeRaw(this.packFrame(0x04, 0x04, 0x01, 0x00, 0xff, 0x00, 0xff));
+          await new Promise(r => setTimeout(r, 70));
+          await this.applyModeSetup();
+        },
+
+        onDisconnected() {
+          state.cabinet.connected = false;
+          state.cabinet.characteristic = null;
+          this.syncUI();
+        },
+
+        disconnect() {
+          if (state.cabinet.device && state.cabinet.device.gatt && state.cabinet.device.gatt.connected) {
+            try { state.cabinet.device.gatt.disconnect(); } catch (e) {}
+          }
+          this.onDisconnected();
+        },
+
+        async applyModeSetup() {
+          if (!state.cabinet.connected) return;
+          if (state.cabinet.mode === 'hwmic') {
+            await this.writeRaw(this.packFrame(0x04, 0x07, 0x01, 0xff, 0xff, 0xff, 0x00));
+            await new Promise(r => setTimeout(r, 65));
+            const sens = Math.max(10, Math.round(state.cabinet.brightness));
+            await this.writeRaw(this.packFrame(0x04, 0x06, sens, 0xff, 0xff, 0xff, 0x00));
+          } else {
+            await this.writeRaw(this.packFrame(0x04, 0x07, 0x00, 0xff, 0xff, 0xff, 0x00));
+            await new Promise(r => setTimeout(r, 65));
+            await this.writeRaw(this.packFrame(0x04, 0x01, state.cabinet.brightness, 0x00, 0xff, 0x00, 0xff));
+            state.cabinet.lastR = -1;
+          }
+        },
+
+        tick(nowMs) {
+          const cab = state.cabinet;
+          if (!cab.connected || cab.mode === 'hwmic' || cab.busy) return;
+          const intervalMs = cab.mode === 'pulse' ? 85 : 220;
+          if (nowMs - cab.lastWriteMs < intervalMs) return;
+
+          const p = state.palette.p;
+          const s = state.palette.s;
+          const wt = state.sonic.physics.warmthTint;
+
+          let r = p[0] * (1 - wt * 0.42) + s[0] * (wt * 0.42);
+          let g = p[1] * (1 - wt * 0.42) + s[1] * (wt * 0.42);
+          let b = p[2] * (1 - wt * 0.42) + s[2] * (wt * 0.42);
+
+          const briScale = cab.brightness / 100;
+          let dynScale = briScale;
+          if (cab.mode === 'pulse') {
+            const beatLift = state.isPlaying
+              ? Math.min(1.18, 0.34 + state.bass * 0.72 + state.mid * 0.24)
+              : 0.25;
+            dynScale = briScale * beatLift;
+          }
+
+          const outR = Math.min(255, Math.max(0, Math.round(r * dynScale)));
+          const outG = Math.min(255, Math.max(0, Math.round(g * dynScale)));
+          const outB = Math.min(255, Math.max(0, Math.round(b * dynScale)));
+
+          const delta = Math.abs(outR - cab.lastR) + Math.abs(outG - cab.lastG) + Math.abs(outB - cab.lastB);
+          if (delta < (cab.mode === 'pulse' ? 6 : 3)) return;
+
+          cab.lastR = outR;
+          cab.lastG = outG;
+          cab.lastB = outB;
+          cab.lastWriteMs = nowMs;
+
+          this.writeRaw(this.packFrame(0x07, 0x05, 0x03, outR, outG, outB, 0x10));
+        },
+
+        syncUI() {
+          const btn = document.getElementById('btnPairCabinetLight');
+          const sub = document.getElementById('bleStatusSub');
+          const icon = document.getElementById('bleLampIcon');
+          if (!btn || !sub || !icon) return;
+
+          if (state.cabinet.connected) {
+            const name = (state.cabinet.device && state.cabinet.device.name) || 'ELK-BLEDOM';
+            btn.textContent = 'Unlink';
+            btn.className = 'h-9 px-3.5 rounded-xl bg-neonCoral/20 border border-neonCoral/50 text-neonCoral font-bold text-xs whitespace-nowrap transition-all';
+            sub.textContent = `Connected • ${name}`;
+            icon.className = 'ph-fill ph-lightbulb-filament text-xl text-skyCyan shrink-0 animate-pulse';
+          } else {
+            btn.textContent = 'Pair Light';
+            btn.className = 'h-9 px-3.5 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all';
+            sub.textContent = this.isSupported()
+              ? 'Lotus Lantern (ELK-BLEDOM) Ready'
+              : 'Use Bluefy (iPad) or Android Chrome';
+            icon.className = 'ph-fill ph-lightbulb-filament text-xl text-amberGold shrink-0';
+          }
+
+          document.querySelectorAll('.ble-mode-btn').forEach(b => {
+            const active = b.dataset.bleMode === state.cabinet.mode;
+            b.className = active
+              ? 'ble-mode-btn h-9 rounded-xl bg-amberGold/15 border border-amberGold/50 text-amberGold text-[11px] font-semibold transition-all'
+              : 'ble-mode-btn h-9 rounded-xl bg-white/[0.04] border border-white/10 text-white/65 text-[11px] font-semibold transition-all';
+          });
         }
       };
 
@@ -1992,10 +2269,11 @@
         const unitRect = vinylUnitWrapper.getBoundingClientRect();
         const hasLayout = sleeveRect.width > 40;
 
-        const sleeveCX = hasLayout ? (sleeveRect.left + sleeveRect.width * 0.5) : viewW * 0.30;
-        const sleeveCY = hasLayout ? (sleeveRect.top + sleeveRect.height * 0.5) : viewH * 0.50;
-        const unitCX = hasLayout ? (unitRect.left + unitRect.width * 0.46) : sleeveCX;
-        const baseR = hasLayout ? (sleeveRect.width * 0.77) : Math.min(viewW, viewH) * 0.25;
+        const sleeveCX = hasLayout ? (sleeveRect.left + sleeveRect.width * 0.5) : viewW * 0.50;
+        const sleeveCY = hasLayout ? (sleeveRect.top + sleeveRect.height * 0.5) : viewH * 0.38;
+        const unitCX = hasLayout ? (unitRect.left + unitRect.width * 0.49) : sleeveCX;
+        // Tighter vertical clearance so bottom halo contour stays cleanly above the playlist eyebrow
+        const baseR = hasLayout ? (sleeveRect.width * 0.58) : Math.min(viewW, viewH) * 0.21;
 
         const ph = state.sonic.physics;
         const sv = state.sonic.live;
@@ -2009,10 +2287,10 @@
 
         for (let i = 0; i < 3; i++) {
           const ang = tSec * (ph.vinylOrbit + i * 0.09) + i * 2.09;
-          const drift = (18 + sv.energy * 20) + i * 13;
+          const drift = (16 + sv.energy * 18) + i * 11;
           const ox = unitCX + Math.cos(ang) * drift;
           const oy = sleeveCY - ph.vinylValenceLift * 0.45 + Math.sin(ang * 0.85) * drift;
-          const rad = baseR * (1.58 + sv.valence * 0.18 + i * 0.27) + state.bass * (34 + sv.energy * 26);
+          const rad = baseR * (1.72 + sv.valence * 0.18 + i * 0.28) + state.bass * (32 + sv.energy * 24);
           const rawCol = i === 0 ? p : (i === 1 ? s : a);
           const col = i === 1 && ph.warmthTint > 0.3
             ? [
@@ -2034,8 +2312,9 @@
         }
 
         const nodes = 56;
-        const rxScale = hasLayout ? 1.16 : 1.0;
-        const contourCX = hasLayout ? (sleeveRect.left + unitRect.width * 0.45) : sleeveCX;
+        const rxScale = hasLayout ? 1.24 : 1.0;
+        const ryScale = 0.94;
+        const contourCX = hasLayout ? (unitRect.left + unitRect.width * 0.49) : sleeveCX;
         const kLow = Math.max(2, Math.floor(ph.vinylLobes));
         const kHigh = Math.min(10, kLow + 1);
         const kFrac = ph.vinylLobes - kLow;
@@ -2062,13 +2341,13 @@
             const overtone = Math.cos(theta * (kLow + 2) - tSec * 1.7 + ring) * sv.complexity;
 
             const fluid =
-              primaryWave * (5 + state.mid * (11 + sv.complexity * 11)) +
-              overtone * (3 + state.bass * 12);
+              primaryWave * (4 + state.mid * (8 + sv.complexity * 8)) +
+              overtone * (2.5 + state.bass * 9);
 
-            const r = baseR * (0.99 + ring * 0.085) + energy * (ph.vinylExcursion + ring * 9) + fluid;
+            const r = baseR * (1.02 + ring * 0.068) + energy * (ph.vinylExcursion + ring * 5.5) + fluid;
             pts.push({
               x: contourCX + Math.cos(theta) * (r * rxScale),
-              y: sleeveCY + Math.sin(theta) * r
+              y: sleeveCY + Math.sin(theta) * (r * ryScale)
             });
           }
 
@@ -2228,19 +2507,62 @@
         state.needleL += (targetL - state.needleL) * (targetL > state.needleL ? ph.vuAttack : ph.vuDecay);
         state.needleR += (targetR - state.needleR) * (targetR > state.needleR ? ph.vuAttack : ph.vuDecay);
 
-        const padX = Math.max(24, viewW * 0.08);
-        const topY = Math.max(76, viewH * 0.11);
-        const gap = 20;
-        const maxPairW = Math.min(820, viewW - padX * 2);
-        const meterW = (maxPairW - gap) * 0.5;
-        const meterH = Math.min(215, Math.max(135, viewH * 0.28));
+        const padX = Math.max(24, viewW * 0.06);
+        const maxPairW = Math.min(1000, viewW - padX * 2);
         const startX = (viewW - maxPairW) * 0.5;
 
-        drawPrecisionVuMeter(startX, topY, meterW, meterH, state.needleL, 'LEFT • STANMORE', p, s, ph.warmthTint);
-        drawPrecisionVuMeter(startX + meterW + gap, topY, meterW, meterH, state.needleR, 'RIGHT • STANMORE', p, s, ph.warmthTint);
+        const artBoxEl = document.getElementById('vuCenterArtBox');
+        const metaDeckEl = document.getElementById('vuMetaDeck');
+        const artRect = artBoxEl ? artBoxEl.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0, top: 74 };
+        const metaRect = metaDeckEl ? metaDeckEl.getBoundingClientRect() : { bottom: 320, height: 0 };
 
-        const waveY = topY + meterH + Math.max(30, viewH * 0.06);
-        const waveAmp = Math.min(50, viewH * (0.065 + sv.energy * 0.025));
+        // Soft ambient album glow behind the centerpiece jacket
+        if (artRect.width > 30) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const acx = artRect.left + artRect.width * 0.5;
+          const acy = artRect.top + artRect.height * 0.5;
+          const ar = artRect.width * (1.25 + state.bass * 0.35);
+          const ag = ctx.createRadialGradient(acx, acy, artRect.width * 0.2, acx, acy, ar);
+          ag.addColorStop(0, rgba(p, 0.24 + state.bass * 0.16));
+          ag.addColorStop(0.55, rgba(s, 0.10));
+          ag.addColorStop(1, 'rgba(5, 5, 7, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(acx, acy, ar, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        let deckBottomY = 290;
+        const bridgeGap = 20;
+        const canFlankArtwork = artRect.width > 40 && (maxPairW - artRect.width - bridgeGap * 2) >= 340;
+
+        if (canFlankArtwork) {
+          // 3-Bay Hi-Fi Console Bridge: [ LEFT VU ]  [ HERO ALBUM ART ]  [ RIGHT VU ]
+          const topY = artRect.top;
+          const meterH = artRect.height;
+          const leftW = Math.max(160, artRect.left - bridgeGap - startX);
+          const rightX = artRect.right + bridgeGap;
+          const rightW = Math.max(160, (startX + maxPairW) - rightX);
+
+          drawPrecisionVuMeter(startX, topY, leftW, meterH, state.needleL, 'LEFT • STANMORE', p, s, ph.warmthTint);
+          drawPrecisionVuMeter(rightX, topY, rightW, meterH, state.needleR, 'RIGHT • STANMORE', p, s, ph.warmthTint);
+          deckBottomY = metaRect.height > 10 ? metaRect.bottom : (topY + meterH + 105);
+        } else {
+          // Compact Portrait Fallback: Twin VU Meters neatly stacked beneath the Track Deck
+          const topY = (metaRect.height > 10 ? metaRect.bottom : 250) + 14;
+          const meterH = Math.min(138, Math.max(106, viewH * 0.16));
+          const meterW = (maxPairW - 14) * 0.5;
+          drawPrecisionVuMeter(startX, topY, meterW, meterH, state.needleL, 'LEFT • STANMORE', p, s, ph.warmthTint);
+          drawPrecisionVuMeter(startX + meterW + 14, topY, meterW, meterH, state.needleR, 'RIGHT • STANMORE', p, s, ph.warmthTint);
+          deckBottomY = topY + meterH;
+        }
+
+        const specFloor = viewH - 36;
+        const availGraphH = Math.max(110, specFloor - deckBottomY);
+        const waveAmp = Math.min(38, availGraphH * (0.11 + sv.energy * 0.04));
+        const waveY = deckBottomY + Math.max(26, Math.min(54, availGraphH * 0.16));
 
         ctx.save();
         if (ph.vuHarmonicGhost > 0.08) {
@@ -2283,10 +2605,8 @@
         ctx.stroke();
         ctx.restore();
 
-        const vuBarRect = stageVuBar.getBoundingClientRect();
-        const specFloor = (vuBarRect.height > 20 ? vuBarRect.top : viewH - 104) - 26;
-        const specTopLimit = waveY + waveAmp + 16;
-        const maxBarH = Math.max(58, specFloor - specTopLimit);
+        const specTopLimit = waveY + waveAmp + 18;
+        const maxBarH = Math.max(54, specFloor - specTopLimit);
         const bars = 56;
         const slot = maxPairW / bars;
         const barW = Math.max(2.4, slot * ph.vuBarFill);
@@ -2458,6 +2778,7 @@
         }
 
         state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
+        CabinetLight.tick(now);
 
         if (now - state.lastDnaDomTick > 260) {
           state.lastDnaDomTick = now;
@@ -2583,6 +2904,10 @@
         const params = new URLSearchParams(window.location.search);
         const code = params.get('code');
         const error = params.get('error');
+
+        if (params.has('v') && !code && !error) {
+          window.history.replaceState({}, document.title, getCleanRedirectUri());
+        }
 
         if (error) {
           window.history.replaceState({}, document.title, getCleanRedirectUri());
@@ -2918,6 +3243,8 @@
         const savedGain = parseFloat(await StorageVault.get('pref_gain', '1.25'));
         const savedGate = parseInt(await StorageVault.get('pref_gate', '8'), 10);
         const savedDepth = parseFloat(await StorageVault.get('pref_matrix_depth', '1.15'));
+        const savedBleMode = await StorageVault.get('pref_ble_mode', 'aura');
+        const savedBleBri = parseInt(await StorageVault.get('pref_ble_bri', '80'), 10);
 
         if (state.modesOrder.includes(savedMode)) setMode(savedMode, false);
 
@@ -2939,6 +3266,16 @@
           document.getElementById('matrixDepthReadout').textContent = savedDepth.toFixed(2) + 'x';
           state.sonic.physics = multiplySonicMatrix(state.sonic.live, savedDepth);
         }
+
+        if (['aura', 'pulse', 'hwmic'].includes(savedBleMode)) {
+          state.cabinet.mode = savedBleMode;
+        }
+        if (!Number.isNaN(savedBleBri)) {
+          state.cabinet.brightness = savedBleBri;
+          document.getElementById('bleBriRange').value = String(savedBleBri);
+          document.getElementById('bleBriReadout').textContent = savedBleBri + '%';
+        }
+        CabinetLight.syncUI();
       }
 
       function bindInteractions() {
@@ -3025,6 +3362,9 @@
           openDrawer();
         });
         document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+        document.getElementById('btnReloadApp').addEventListener('click', () => {
+          window.location.replace(getCleanRedirectUri() + '?v=' + Date.now());
+        });
         drawerBackdrop.addEventListener('click', (e) => {
           if (e.target === drawerBackdrop) closeDrawer();
         });
@@ -3073,6 +3413,31 @@
           state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
           updateSonicDnaDOM(false);
           StorageVault.set('pref_matrix_depth', state.matrixDepth);
+        });
+
+        document.getElementById('btnPairCabinetLight').addEventListener('click', () => {
+          CabinetLight.pairOrToggle();
+        });
+
+        document.querySelectorAll('.ble-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.cabinet.mode = btn.dataset.bleMode;
+            StorageVault.set('pref_ble_mode', state.cabinet.mode);
+            CabinetLight.syncUI();
+            CabinetLight.applyModeSetup();
+          });
+        });
+
+        const bleBriRange = document.getElementById('bleBriRange');
+        bleBriRange.addEventListener('input', () => {
+          state.cabinet.brightness = parseInt(bleBriRange.value, 10);
+          document.getElementById('bleBriReadout').textContent = state.cabinet.brightness + '%';
+          StorageVault.set('pref_ble_bri', state.cabinet.brightness);
+          if (state.cabinet.connected && state.cabinet.mode === 'hwmic') {
+            CabinetLight.applyModeSetup();
+          } else {
+            state.cabinet.lastR = -1;
+          }
         });
 
         document.getElementById('btnToggleWake').addEventListener('click', () => requestScreenWakeLock(false));
