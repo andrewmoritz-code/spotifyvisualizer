@@ -706,14 +706,14 @@
           </div>
         </div>
 
-        <!-- SECTION 4: LOTUS LANTERN / ELK-BLEDOM RECORD CABINET SYNC -->
+        <!-- SECTION 4: LOTUS LANTERN / BLEDDM 9A RECORD CABINET SYNC -->
         <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <i id="bleLampIcon" class="ph-fill ph-lightbulb-filament text-xl text-amberGold shrink-0"></i>
               <div class="min-w-0">
                 <span class="block text-xs font-bold uppercase tracking-wider text-white/80">Record Cabinet Light</span>
-                <p id="bleStatusSub" class="text-[11px] text-white/45 truncate">Lotus Lantern (ELK-BLEDOM) BLE Sync</p>
+                <p id="bleStatusSub" class="text-[11px] text-white/45 truncate">BLEDDM 9A • Lotus Lantern BLE</p>
               </div>
             </div>
             <button id="btnPairCabinetLight" type="button"
@@ -743,6 +743,21 @@
               <span id="bleBriReadout" class="text-amberGold font-semibold tabular-nums">80%</span>
             </div>
             <input id="bleBriRange" type="range" min="10" max="100" step="5" value="80" class="w-full" />
+          </div>
+
+          <!-- Pin Order & Wire Format Helper for BLEDDM Strips -->
+          <div class="flex items-center justify-between pt-1 border-t border-white/[0.06] text-[11px]">
+            <span class="text-white/50 font-medium">Strip Channel Wiring</span>
+            <div class="flex items-center gap-1">
+              <button id="btnCyclePinOrder" type="button"
+                class="h-7 px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-white/85 font-semibold">
+                Order: RGB
+              </button>
+              <button id="btnTestCabinetFlash" type="button"
+                class="h-7 px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-amberGold font-semibold">
+                Test Red
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1179,6 +1194,9 @@
           device: null,
           characteristic: null,
           encrypted: false,
+          isBleddm: true,
+          pinOrder: 'RGB',
+          testHoldUntil: 0,
           mode: 'aura',
           brightness: 80,
           busy: false,
@@ -1190,9 +1208,10 @@
       };
 
       // =========================================================
-      // 3B. LOTUS LANTERN / ELK-BLEDOM WEB BLUETOOTH ENGINE
+      // 3B. LOTUS LANTERN / BLEDDM 9A WEB BLUETOOTH ENGINE
       // =========================================================
       const BLEDOM_XOR_KEY = [0x3b, 0x9d, 0x81, 0x39, 0x9f, 0x2c, 0x22, 0x06, 0x81];
+      const PIN_ORDERS = ['RGB', 'GRB', 'BRG', 'RBG', 'GBR', 'BGR'];
 
       const CabinetLight = {
         isSupported() {
@@ -1217,6 +1236,41 @@
           return buf;
         },
 
+        remapPins(r, g, b) {
+          switch (state.cabinet.pinOrder) {
+            case 'GRB': return [g, r, b];
+            case 'BRG': return [b, r, g];
+            case 'RBG': return [r, b, g];
+            case 'GBR': return [g, b, r];
+            case 'BGR': return [b, g, r];
+            default:    return [r, g, b];
+          }
+        },
+
+        buildPowerOnFrame() {
+          // BLEDDM (BE:68:C2:... chipset) uses Format 2 power-on: 7E 04 04 F0 00 01 FF 00 EF
+          if (state.cabinet.isBleddm) {
+            return this.packFrame(0x04, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00);
+          }
+          return this.packFrame(0x04, 0x04, 0x01, 0x00, 0xff, 0x00, 0xff);
+        },
+
+        buildColorFrame(r, g, b) {
+          const [c1, c2, c3] = this.remapPins(r, g, b);
+          // BLEDDM / BLEDOB firmware expects len=0x00, trail=0x00 (7E 00 05 03 RR GG BB 00 EF)
+          if (state.cabinet.isBleddm) {
+            return this.packFrame(0x00, 0x05, 0x03, c1, c2, c3, 0x00);
+          }
+          return this.packFrame(0x07, 0x05, 0x03, c1, c2, c3, 0x10);
+        },
+
+        buildBrightnessFrame(pct) {
+          if (state.cabinet.isBleddm) {
+            return this.packFrame(0x00, 0x01, pct, 0xff, 0xff, 0x00, 0x00);
+          }
+          return this.packFrame(0x04, 0x01, pct, 0x00, 0xff, 0x00, 0xff);
+        },
+
         async writeRaw(frame) {
           const cab = state.cabinet;
           if (!cab.connected || !cab.characteristic || cab.busy) return;
@@ -1228,7 +1282,7 @@
               await cab.characteristic.writeValue(frame);
             }
           } catch (e) {
-            // BLEDOM pucks occasionally drop single GATT packets; ignore transient busy errors
+            // BLEDDM/BLEDOM pucks occasionally drop single GATT writes; ignore transient busy errors
           } finally {
             cab.busy = false;
           }
@@ -1243,29 +1297,42 @@
           if (!this.isSupported()) {
             showNotice(
               'Web Bluetooth Browser Needed on iPad',
-              'Apple disables Web Bluetooth in stock iPad Safari. Open this same URL in Bluefy (free on iPad App Store) or Chrome on your Android phone to pair your Lotus Lantern cabinet light—remember to force-close the Lotus Lantern phone app first so the puck advertises!'
+              'Apple disables Web Bluetooth in stock iPad Safari. Open this same URL in Bluefy (free on iPad App Store) or Chrome on your Android phone to pair BLEDDM 9A—remember to disconnect or swipe-close the Lotus Lantern phone app first!'
             );
             return;
           }
+
+          const optionalServices = [
+            0xfff0,
+            '0000fff0-0000-1000-8000-00805f9b34fb',
+            0xffe0,
+            '0000ffe0-0000-1000-8000-00805f9b34fb',
+            0xffe5,
+            '0000ffe5-0000-1000-8000-00805f9b34fb'
+          ];
 
           try {
             let device;
             try {
               device = await navigator.bluetooth.requestDevice({
                 filters: [
+                  { namePrefix: 'BLEDDM' },
+                  { namePrefix: 'BLEDOM' },
+                  { namePrefix: 'BLEDOB' },
+                  { namePrefix: 'BLE' },
                   { namePrefix: 'ELK' },
+                  { namePrefix: 'MELK' },
                   { namePrefix: 'LED' },
                   { namePrefix: 'XSL' },
-                  { namePrefix: 'BLEDOM' },
                   { services: [0xfff0] }
                 ],
-                optionalServices: [0xfff0, '0000fff0-0000-1000-8000-00805f9b34fb']
+                optionalServices
               });
             } catch (filterErr) {
               if (filterErr && filterErr.name === 'NotFoundError') return;
               device = await navigator.bluetooth.requestDevice({
                 acceptAllDevices: true,
-                optionalServices: [0xfff0, '0000fff0-0000-1000-8000-00805f9b34fb']
+                optionalServices
               });
             }
 
@@ -1275,34 +1342,52 @@
           } catch (err) {
             if (err && err.name === 'NotFoundError') return;
             showNotice(
-              'Cabinet Light Pairing Failed',
-              (err && err.message) || 'Force-close the Lotus Lantern app on your phone so the controller accepts a new BLE connection.'
+              'BLEDDM 9A Pairing Failed',
+              (err && err.message) || 'Disconnect or swipe-close the Lotus Lantern app on your phone first—BLEDDM 9A only allows one Bluetooth connection at a time.'
             );
           }
         },
 
         async connectGatt(device) {
           const server = await device.gatt.connect();
-          const service = await server.getPrimaryService(0xfff0);
+          const candidates = [
+            { svc: 0xfff0, chr: 0xfff3 },
+            { svc: 0xffe5, chr: 0xffe9 },
+            { svc: 0xffe0, chr: 0xffe1 }
+          ];
+
           let characteristic = null;
-          try {
-            characteristic = await service.getCharacteristic(0xfff3);
-          } catch (e) {
-            const chars = await service.getCharacteristics();
-            characteristic = chars.find(c => c.properties.writeWithoutResponse || c.properties.write) || chars[0];
+          for (let i = 0; i < candidates.length && !characteristic; i++) {
+            try {
+              const service = await server.getPrimaryService(candidates[i].svc);
+              try {
+                characteristic = await service.getCharacteristic(candidates[i].chr);
+              } catch (innerErr) {
+                const chars = await service.getCharacteristics();
+                characteristic = chars.find(c => c.properties.writeWithoutResponse || c.properties.write) || chars[0];
+              }
+            } catch (e) {}
           }
 
-          const devName = device.name || 'ELK-BLEDOM';
+          if (!characteristic) {
+            throw new Error('Could not find writable FFF3 LED characteristic on device.');
+          }
+
+          const devName = (device.name || 'BLEDDM 9A').trim();
+          const upper = devName.toUpperCase();
           state.cabinet.device = device;
           state.cabinet.characteristic = characteristic;
           state.cabinet.encrypted = devName.startsWith('ELK-*');
+          // Default to BLEDDM wire format for BLEDDM / BLEDOB controllers (like BLEDDM 9A)
+          state.cabinet.isBleddm = upper.includes('BLEDDM') || upper.includes('BLEDOB') || !upper.includes('BLEDOM');
           state.cabinet.connected = true;
           state.cabinet.lastR = -1;
 
           this.syncUI();
 
-          await this.writeRaw(this.packFrame(0x04, 0x04, 0x01, 0x00, 0xff, 0x00, 0xff));
-          await new Promise(r => setTimeout(r, 70));
+          // Wake controller & exit any stuck hardware mic state
+          await this.writeRaw(this.buildPowerOnFrame());
+          await new Promise(r => setTimeout(r, 80));
           await this.applyModeSetup();
         },
 
@@ -1323,20 +1408,32 @@
           if (!state.cabinet.connected) return;
           if (state.cabinet.mode === 'hwmic') {
             await this.writeRaw(this.packFrame(0x04, 0x07, 0x01, 0xff, 0xff, 0xff, 0x00));
-            await new Promise(r => setTimeout(r, 65));
+            await new Promise(r => setTimeout(r, 70));
             const sens = Math.max(10, Math.round(state.cabinet.brightness));
             await this.writeRaw(this.packFrame(0x04, 0x06, sens, 0xff, 0xff, 0xff, 0x00));
           } else {
             await this.writeRaw(this.packFrame(0x04, 0x07, 0x00, 0xff, 0xff, 0xff, 0x00));
-            await new Promise(r => setTimeout(r, 65));
-            await this.writeRaw(this.packFrame(0x04, 0x01, state.cabinet.brightness, 0x00, 0xff, 0x00, 0xff));
+            await new Promise(r => setTimeout(r, 70));
+            await this.writeRaw(this.buildBrightnessFrame(100));
             state.cabinet.lastR = -1;
           }
+        },
+
+        async testPureRedFlash() {
+          if (!state.cabinet.connected) {
+            showNotice('Pair BLEDDM 9A First', 'Tap Pair Light first, then tap Test Red—if your cabinet glows Green or Blue instead of Red, tap Order: RGB until Test Red glows pure Red!');
+            return;
+          }
+          state.cabinet.testHoldUntil = performance.now() + 1800;
+          state.cabinet.lastR = -1;
+          const scale = state.cabinet.brightness / 100;
+          await this.writeRaw(this.buildColorFrame(Math.round(255 * scale), 0, 0));
         },
 
         tick(nowMs) {
           const cab = state.cabinet;
           if (!cab.connected || cab.mode === 'hwmic' || cab.busy) return;
+          if (nowMs < cab.testHoldUntil) return;
           const intervalMs = cab.mode === 'pulse' ? 85 : 220;
           if (nowMs - cab.lastWriteMs < intervalMs) return;
 
@@ -1369,17 +1466,22 @@
           cab.lastB = outB;
           cab.lastWriteMs = nowMs;
 
-          this.writeRaw(this.packFrame(0x07, 0x05, 0x03, outR, outG, outB, 0x10));
+          this.writeRaw(this.buildColorFrame(outR, outG, outB));
         },
 
         syncUI() {
           const btn = document.getElementById('btnPairCabinetLight');
           const sub = document.getElementById('bleStatusSub');
           const icon = document.getElementById('bleLampIcon');
+          const pinBtn = document.getElementById('btnCyclePinOrder');
           if (!btn || !sub || !icon) return;
 
+          if (pinBtn) {
+            pinBtn.textContent = 'Order: ' + state.cabinet.pinOrder;
+          }
+
           if (state.cabinet.connected) {
-            const name = (state.cabinet.device && state.cabinet.device.name) || 'ELK-BLEDOM';
+            const name = (state.cabinet.device && state.cabinet.device.name) || 'BLEDDM 9A';
             btn.textContent = 'Unlink';
             btn.className = 'h-9 px-3.5 rounded-xl bg-neonCoral/20 border border-neonCoral/50 text-neonCoral font-bold text-xs whitespace-nowrap transition-all';
             sub.textContent = `Connected • ${name}`;
@@ -1388,7 +1490,7 @@
             btn.textContent = 'Pair Light';
             btn.className = 'h-9 px-3.5 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all';
             sub.textContent = this.isSupported()
-              ? 'Lotus Lantern (ELK-BLEDOM) Ready'
+              ? 'BLEDDM 9A Ready (Close phone app first)'
               : 'Use Bluefy (iPad) or Android Chrome';
             icon.className = 'ph-fill ph-lightbulb-filament text-xl text-amberGold shrink-0';
           }
@@ -3245,6 +3347,7 @@
         const savedDepth = parseFloat(await StorageVault.get('pref_matrix_depth', '1.15'));
         const savedBleMode = await StorageVault.get('pref_ble_mode', 'aura');
         const savedBleBri = parseInt(await StorageVault.get('pref_ble_bri', '80'), 10);
+        const savedPinOrder = await StorageVault.get('pref_ble_pin_order', 'RGB');
 
         if (state.modesOrder.includes(savedMode)) setMode(savedMode, false);
 
@@ -3274,6 +3377,9 @@
           state.cabinet.brightness = savedBleBri;
           document.getElementById('bleBriRange').value = String(savedBleBri);
           document.getElementById('bleBriReadout').textContent = savedBleBri + '%';
+        }
+        if (PIN_ORDERS.includes(savedPinOrder)) {
+          state.cabinet.pinOrder = savedPinOrder;
         }
         CabinetLight.syncUI();
       }
@@ -3438,6 +3544,18 @@
           } else {
             state.cabinet.lastR = -1;
           }
+        });
+
+        document.getElementById('btnCyclePinOrder').addEventListener('click', () => {
+          const curIdx = PIN_ORDERS.indexOf(state.cabinet.pinOrder);
+          state.cabinet.pinOrder = PIN_ORDERS[(curIdx + 1) % PIN_ORDERS.length];
+          StorageVault.set('pref_ble_pin_order', state.cabinet.pinOrder);
+          state.cabinet.lastR = -1;
+          CabinetLight.syncUI();
+        });
+
+        document.getElementById('btnTestCabinetFlash').addEventListener('click', () => {
+          CabinetLight.testPureRedFlash();
         });
 
         document.getElementById('btnToggleWake').addEventListener('click', () => requestScreenWakeLock(false));
