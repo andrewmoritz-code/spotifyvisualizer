@@ -1323,11 +1323,138 @@
       // Green-first pin orders placed first since BLEDDM 9A cabinet strip fired Green on channel 1
       const PIN_ORDERS = ['GRB', 'GBR', 'RGB', 'RBG', 'BRG', 'BGR'];
       const PROTO_FMTS = ['dual', '07', '00'];
-// ... existing code ... -->
+
+      const BLE_SVC_FFF0 = '0000fff0-0000-1000-8000-00805f9b34fb';
+      const BLE_SVC_FFE0 = '0000ffe0-0000-1000-8000-00805f9b34fb';
+      const BLE_SVC_GAP  = '00001800-0000-1000-8000-00805f9b34fb';
+      const BLE_CHR_FFF3 = '0000fff3-0000-1000-8000-00805f9b34fb';
+      const BLE_CHR_FFE1 = '0000ffe1-0000-1000-8000-00805f9b34fb';
+
+      let noticeTimer = null;
+      function showNotice(title, body, timeoutMs = 7500) {
+        const banner = document.getElementById('noticeBanner');
+        const tEl = document.getElementById('noticeTitle');
+        const bEl = document.getElementById('noticeBody');
+        if (!banner || !tEl || !bEl) return;
+        tEl.textContent = title;
+        bEl.textContent = body;
+        banner.classList.remove('hidden');
+        if (noticeTimer) clearTimeout(noticeTimer);
+        if (timeoutMs > 0) {
+          noticeTimer = setTimeout(() => banner.classList.add('hidden'), timeoutMs);
+        }
+      }
+
+      function hideNotice() {
+        const banner = document.getElementById('noticeBanner');
+        if (banner) banner.classList.add('hidden');
+      }
+
+      const CabinetLight = {
+        isSupported() {
+          return typeof navigator !== 'undefined' &&
+            !!navigator.bluetooth &&
+            typeof navigator.bluetooth.requestDevice === 'function';
+        },
+
+        isIosHomeScreenPwa() {
+          const ua = navigator.userAgent || '';
+          const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+          return isIOS && standalone;
+        },
+
+        setLog(msg, tone = 'info') {
+          const el = document.getElementById('bleLiveLog');
+          const icon = document.getElementById('bleLogIcon');
+          if (el) el.textContent = msg;
+          if (icon) {
+            if (tone === 'ok') icon.className = 'ph-bold ph-check-circle text-skyCyan shrink-0 mt-0.5';
+            else if (tone === 'warn') icon.className = 'ph-bold ph-warning text-neonCoral shrink-0 mt-0.5';
+            else icon.className = 'ph-bold ph-bluetooth text-amberGold shrink-0 mt-0.5';
+          }
+        },
+
+        remapPins(r, g, b) {
+          const map = { R: r, G: g, B: b };
+          const ord = state.cabinet.pinOrder || 'GRB';
+          return [
+            map[ord[0]] ?? g,
+            map[ord[1]] ?? r,
+            map[ord[2]] ?? b
+          ];
+        },
+
+        encryptFrame(plain9) {
+          const out = new Uint8Array(21);
+          const rnd = new Uint8Array(12);
+          if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(rnd);
+          }
+          const swapped = new Uint8Array(plain9);
+          swapped[0] = 0xaa;
+          swapped[8] = 0x55;
+          out[0] = 0x54;
+          out[1] = 0x52;
+          out[2] = 0x00;
+          out[3] = 0x57;
+          for (let i = 0; i < 8; i++) out[4 + i] = rnd[i];
+          for (let i = 0; i < 9; i++) {
+            out[12 + i] = swapped[i] ^ BLEDOM_XOR_KEY[i] ^ rnd[i % 8];
+          }
+          return out;
+        },
+
+        packFrame(lenByte, cmd, p1, p2, p3, p4, p5) {
+          const frame = new Uint8Array([
+            0x7e,
+            lenByte & 0xff,
+            cmd & 0xff,
+            p1 & 0xff,
+            p2 & 0xff,
+            p3 & 0xff,
+            p4 & 0xff,
+            p5 & 0xff,
+            0xef
+          ]);
+          if (state.cabinet.encrypted && (cmd === 0x01 || cmd === 0x03 || cmd === 0x04)) {
+            return this.encryptFrame(frame);
+          }
+          return frame;
+        },
+
+        buildPowerOnFrames() {
+          const fmt = state.cabinet.protoFmt;
+          const f04 = this.packFrame(0x04, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00);
+          const f00 = this.packFrame(0x00, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00);
+          if (fmt === '07') return [f04];
+          if (fmt === '00') return [f00];
+          return [f04, f00];
+        },
+
+        buildBrightnessFrames(pct) {
+          const p = Math.max(2, Math.min(100, Math.round(pct)));
+          const fmt = state.cabinet.protoFmt;
+          const f04 = this.packFrame(0x04, 0x01, p, 0xff, 0xff, 0xff, 0x00);
+          const f00 = this.packFrame(0x00, 0x01, p, 0x00, 0x00, 0x00, 0x00);
+          if (fmt === '07') return [f04];
+          if (fmt === '00') return [f00];
+          return [f04, f00];
+        },
+
+        buildColorFrames(r, g, b, fastMode = false) {
+          const [w1, w2, w3] = this.remapPins(r, g, b);
+          const fmt = state.cabinet.protoFmt;
+          const f07 = this.packFrame(0x07, 0x05, 0x03, w1, w2, w3, 0x10);
+          const f00 = this.packFrame(0x00, 0x05, 0x03, w1, w2, w3, 0x00);
+          if (fmt === '07') return [f07];
+          if (fmt === '00') return [f00];
+          return fastMode ? [f00] : [f07, f00];
+        },
+
         async _writeSingleCharacteristic(frame) {
           const chr = state.cabinet.characteristic;
           if (!state.cabinet.connected || !chr) return false;
-          // Cascade across Web Bluetooth write methods (Bluefy lacks writeValueWithoutResponse)
           if (typeof chr.writeValueWithoutResponse === 'function') {
             try {
               await chr.writeValueWithoutResponse(frame);
@@ -1351,7 +1478,6 @@
           return this.writeFrames([frame], 0);
         },
 
-        // Locks cab.busy across the ENTIRE multi-frame sequence so tick() never interleaves mid-batch
         async writeFrames(frames, gapMs = 60) {
           const cab = state.cabinet;
           if (!cab.connected || !cab.characteristic || cab.busy || !frames || !frames.length) return false;
@@ -1371,7 +1497,156 @@
             cab.busy = false;
           }
         },
-// ... existing code ... -->
+
+        async launchPicker(scanAll = false) {
+          if (!scanAll && state.cabinet.connected) {
+            this.disconnect();
+            return;
+          }
+          if (!this.isSupported()) {
+            const msg = this.isIosHomeScreenPwa()
+              ? 'Apple disables Web Bluetooth inside Safari Home Screen apps. Open this same GitHub Pages URL inside Bluefy on your iPad (or Chrome on your Android phone) to pair BLEDDM 9A.'
+              : 'This browser has Web Bluetooth disabled. Open this URL in Bluefy on your iPad or Chrome on Android/Desktop to control BLEDDM 9A.';
+            this.setLog(msg, 'warn');
+            showNotice('Web Bluetooth Required', msg);
+            return;
+          }
+
+          state.cabinet.connecting = true;
+          this.syncUI();
+          this.setLog(
+            scanAll
+              ? '1/4 Scanning ALL nearby BLE devices… Look for BLEDDM 9A or ELK-BLEDDM.'
+              : '1/4 Opening Lotus Lantern BLE picker… Make sure the phone app is closed.',
+            'info'
+          );
+
+          try {
+            const optionalServices = [BLE_SVC_FFF0, BLE_SVC_FFE0, BLE_SVC_GAP];
+            const reqOpts = scanAll
+              ? { acceptAllDevices: true, optionalServices }
+              : {
+                  filters: [
+                    { namePrefix: 'BLEDDM' },
+                    { namePrefix: 'ELK-' },
+                    { namePrefix: 'ELK~' },
+                    { namePrefix: 'BLEDOM' },
+                    { namePrefix: 'MELK' },
+                    { namePrefix: 'LED' },
+                    { namePrefix: 'XSL-' }
+                  ],
+                  optionalServices
+                };
+
+            const device = await navigator.bluetooth.requestDevice(reqOpts);
+            await this.connectGattDevice(device);
+          } catch (err) {
+            state.cabinet.connecting = false;
+            this.syncUI();
+            const msg = (err && err.message) ? err.message : String(err);
+            if (/cancelled|canceled|User cancelled/i.test(msg)) {
+              this.setLog('Picker closed. If BLEDDM 9A did not appear, force-close Lotus Lantern on your phone and tap Scan All.', 'info');
+            } else {
+              this.setLog('BLE picker error: ' + msg + ' • Try tapping Scan All.', 'warn');
+            }
+          }
+        },
+
+        async connectGattDevice(device) {
+          if (!device || !device.gatt) {
+            state.cabinet.connecting = false;
+            this.syncUI();
+            this.setLog('Selected Bluetooth device does not expose a GATT server.', 'warn');
+            return;
+          }
+
+          const devLabel = device.name || 'BLEDDM 9A';
+          this.setLog(`2/4 Connecting GATT to ${devLabel}…`, 'info');
+
+          if (state.cabinet.device && state.cabinet.device !== device) {
+            try {
+              if (state.cabinet.device.gatt && state.cabinet.device.gatt.connected) {
+                state.cabinet.device.gatt.disconnect();
+              }
+            } catch (e) {}
+          }
+
+          device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+          const server = await device.gatt.connect();
+          this.setLog(`3/4 GATT linked • Waiting for ${devLabel} service table…`, 'info');
+
+          let writeChar = null;
+          let foundUuidShort = 'FFF3';
+
+          for (let attempt = 0; attempt < 4 && !writeChar; attempt++) {
+            await new Promise(r => setTimeout(r, attempt === 0 ? 420 : 380));
+
+            const serviceCandidates = [BLE_SVC_FFF0, BLE_SVC_FFE0];
+            for (const sUuid of serviceCandidates) {
+              try {
+                const svc = await server.getPrimaryService(sUuid);
+                const charCandidates = [BLE_CHR_FFF3, BLE_CHR_FFE1];
+                for (const cUuid of charCandidates) {
+                  try {
+                    const c = await svc.getCharacteristic(cUuid);
+                    if (c) {
+                      writeChar = c;
+                      foundUuidShort = cUuid.slice(4, 8).toUpperCase();
+                      break;
+                    }
+                  } catch (ce) {}
+                }
+                if (!writeChar && typeof svc.getCharacteristics === 'function') {
+                  const chars = await svc.getCharacteristics();
+                  writeChar = chars.find(c => {
+                    const u = (c.uuid || '').toLowerCase();
+                    if (u.includes('fff3') || u.includes('ffe1')) return true;
+                    return c.properties && (c.properties.write || c.properties.writeWithoutResponse);
+                  }) || chars[0] || null;
+                  if (writeChar && writeChar.uuid) {
+                    foundUuidShort = writeChar.uuid.slice(4, 8).toUpperCase();
+                  }
+                }
+                if (writeChar) break;
+              } catch (se) {}
+            }
+
+            if (!writeChar && typeof server.getPrimaryServices === 'function') {
+              try {
+                const allSvcs = await server.getPrimaryServices();
+                for (const svc of allSvcs) {
+                  const su = (svc.uuid || '').toLowerCase();
+                  if (su.includes('1800') || su.includes('1801')) continue;
+                  const chars = await svc.getCharacteristics();
+                  for (const c of chars) {
+                    const cu = (c.uuid || '').toLowerCase();
+                    if (cu.includes('fff3') || cu.includes('ffe1') || !c.properties || c.properties.write || c.properties.writeWithoutResponse) {
+                      writeChar = c;
+                      foundUuidShort = cu.slice(4, 8).toUpperCase() || 'GATT';
+                      break;
+                    }
+                  }
+                  if (writeChar) break;
+                }
+              } catch (ae) {}
+            }
+          }
+
+          if (!writeChar) {
+            state.cabinet.connecting = false;
+            this.syncUI();
+            this.setLog(`Could not find writable FFF3/FFE1 characteristic on ${devLabel}.`, 'warn');
+            return;
+          }
+
+          state.cabinet.device = device;
+          state.cabinet.characteristic = writeChar;
+          state.cabinet.encrypted = /^ELK-\*/i.test(devLabel);
+          state.cabinet.connecting = false;
+          state.cabinet.connected = true;
+          state.cabinet.busy = false;
+          state.cabinet.lastR = -1;
+
           this.setLog(`4/4 Bound ${foundUuidShort} on ${devLabel} • Waking strip…`, 'ok');
           this.syncUI();
 
@@ -1384,6 +1659,7 @@
         onDisconnected() {
           const wasConnected = state.cabinet.connected;
           state.cabinet.connected = false;
+          state.cabinet.connecting = false;
           state.cabinet.characteristic = null;
           if (wasConnected) {
             this.setLog('Cabinet light disconnected. Tap Pair Light or Scan All to reconnect.', 'warn');
@@ -1396,6 +1672,7 @@
             try { state.cabinet.device.gatt.disconnect(); } catch (e) {}
           }
           state.cabinet.connected = false;
+          state.cabinet.connecting = false;
           state.cabinet.characteristic = null;
           this.setLog('Disconnected from cabinet light.', 'info');
           this.syncUI();
@@ -1404,8 +1681,6 @@
         async applyModeSetup() {
           if (!state.cabinet.connected) return;
           if (state.cabinet.mode === 'hwmic') {
-            // Full 3-packet Lotus Lantern External-Mic wake sequence:
-            // 1) Mic ON (CMD 0x07 = 0x01) -> 2) Mic EQ Preset (CMD 0x03, 0x80+eq, sub 0x04) -> 3) Sensitivity (CMD 0x06)
             const eqByte = 0x80 + (state.cabinet.micEq & 0x07);
             const sens = Math.max(10, Math.min(100, Math.round(state.cabinet.brightness)));
             await this.writeFrames([
@@ -1416,7 +1691,6 @@
             const eqNames = ['Classic', 'Soft', 'Dynamic', 'Disco'];
             this.setLog(`Strip Mic active • ${eqNames[state.cabinet.micEq] || 'Dynamic'} EQ • Sensitivity ${sens}%`, 'ok');
           } else {
-            // Exit hardware mic mode, set hardware master brightness 100%, and immediately overwrite BLEDDM white default
             await this.writeFrames([
               this.packFrame(0x04, 0x07, 0x00, 0xff, 0xff, 0xff, 0x00),
               ...this.buildBrightnessFrames(100)
@@ -1453,15 +1727,11 @@
           await this.writeFrames(this.buildColorFrames(r, g, b, false), 60);
         },
 
-        // Converts pastel OLED screen colors into deep, gamma-corrected (γ=2.4) physical 5050 LED strip colors
-        // so secondary channels don't wash out the cabinet into pale greenish-white
         computeVividCabinetRgb(nowMs) {
           const p = state.palette.p;
           const s = state.palette.s;
-          // Gently breathe toward secondary accent without muddying complementary colors into white
           const wave = 0.5 - 0.5 * Math.cos((nowMs / 1000) * 0.42);
-          const pickS = wave > 0.72;
-          const src = pickS ? s : p;
+          const src = wave > 0.72 ? s : p;
 
           const nr = src[0] / 255;
           const ng = src[1] / 255;
@@ -1479,22 +1749,18 @@
             else h = ((nr - ng) / d + 4) / 6;
           }
 
-          // Monochrome / grayscale covers (e.g. Strange Mercy): glow warm Marshall tube-amber instead of greenish 5050 white
           if (sat < 0.16) {
-            h = 0.068; // ~24.5° warm amber-coral
+            h = 0.068;
             sat = 0.90;
           } else {
-            // Strip out the OLED screen lightness floor so physical LEDs run at rich saturation
             sat = Math.min(1.0, 0.80 + sat * 0.20);
           }
 
-          // Subtle vacuum-tube warmth nudge for high-warmth records without Washing out saturation
           const wt = state.sonic.physics.warmthTint;
           if (wt > 0.35 && (h < 0.16 || h > 0.86)) {
             h = (h * (1 - wt * 0.22) + 0.055 * (wt * 0.22) + 1) % 1;
           }
 
-          // HSV (h, sat, v=1.0) -> linear RGB 0..1
           const i = Math.floor(h * 6);
           const f = h * 6 - i;
           const p0 = 1 - sat;
@@ -1510,7 +1776,6 @@
             default: lr = 1; lg = p0; lb = q0; break;
           }
 
-          // Apply γ=2.4 PWM gamma + trim overpowering 525nm green LED die on warm reds/ambers/magentas
           let gr = Math.pow(lr, 2.4);
           let gg = Math.pow(lg, 2.4);
           let gb = Math.pow(lb, 2.4);
@@ -1613,7 +1878,2171 @@
           });
         }
       };
-// ... existing code ... -->
+
+      // =========================================================
+      // 4. ALBUM PALETTE EXTRACTION & 5D SONIC VECTOR ENGINE
+      // =========================================================
+      function boostForOled(rgb, minLum = 95) {
+        let [r, g, b] = rgb;
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (lum < minLum) {
+          const lift = (minLum - lum) / 255;
+          r = Math.min(255, Math.round(r + (255 - r) * lift * 0.85));
+          g = Math.min(255, Math.round(g + (255 - g) * lift * 0.85));
+          b = Math.min(255, Math.round(b + (255 - b) * lift * 0.85));
+        }
+        return [r, g, b];
+      }
+
+      function extractPaletteAndMetrics(imgEl, fallback) {
+        const probe = document.getElementById('paletteProbeCanvas');
+        if (!probe) return;
+        const pCtx = probe.getContext('2d', { willReadFrequently: true });
+        try {
+          pCtx.clearRect(0, 0, 64, 64);
+          pCtx.drawImage(imgEl, 0, 0, 64, 64);
+          const data = pCtx.getImageData(0, 0, 64, 64).data;
+
+          const buckets = new Array(12).fill(null).map(() => ({ count: 0, r: 0, g: 0, b: 0, score: 0 }));
+          let lumSum = 0;
+          let lumSqSum = 0;
+          let warmSum = 0;
+          let satSum = 0;
+          let samples = 0;
+
+          for (let i = 0; i < data.length; i += 16) {
+            const a = data[i + 3];
+            if (a < 128) continue;
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            const nr = r / 255;
+            const ng = g / 255;
+            const nb = b / 255;
+            const max = Math.max(nr, ng, nb);
+            const min = Math.min(nr, ng, nb);
+            const d = max - min;
+            const lum = 0.2126 * nr + 0.7152 * ng + 0.0722 * nb;
+            const sat = max === 0 ? 0 : d / max;
+
+            lumSum += lum;
+            lumSqSum += lum * lum;
+            warmSum += clamp01(0.5 + (nr - nb) * 0.72 + (ng - nb) * 0.16);
+            satSum += sat;
+            samples++;
+
+            if (lum < 0.07 || lum > 0.96) continue;
+            let hue = 0;
+            if (d > 0.001) {
+              if (max === nr) hue = ((ng - nb) / d + (ng < nb ? 6 : 0)) / 6;
+              else if (max === ng) hue = ((nb - nr) / d + 2) / 6;
+              else hue = ((nr - ng) / d + 4) / 6;
+            }
+            const idx = Math.min(11, Math.floor(hue * 12));
+            const weight = 0.25 + sat * 2.4 + (1 - Math.abs(lum - 0.55)) * 0.5;
+            buckets[idx].count++;
+            buckets[idx].r += r * weight;
+            buckets[idx].g += g * weight;
+            buckets[idx].b += b * weight;
+            buckets[idx].score += weight;
+          }
+
+          if (samples > 0) {
+            const meanLum = lumSum / samples;
+            const variance = Math.max(0, lumSqSum / samples - meanLum * meanLum);
+            state.coverMetrics = {
+              lum: clamp01(meanLum),
+              contrast: clamp01(Math.sqrt(variance) * 2.6),
+              warmth: clamp01(warmSum / samples),
+              sat: clamp01(satSum / samples),
+              ready: true
+            };
+          }
+
+          const ranked = buckets
+            .map((bk, idx) => ({ ...bk, idx }))
+            .filter(bk => bk.score > 0.5)
+            .sort((a, b) => b.score - a.score);
+
+          if (ranked.length >= 1 && state.coverMetrics.sat > 0.11) {
+            const p0 = ranked[0];
+            const primary = boostForOled([
+              Math.round(p0.r / p0.score),
+              Math.round(p0.g / p0.score),
+              Math.round(p0.b / p0.score)
+            ], 112);
+
+            const p1 = ranked.find(bk => Math.abs(bk.idx - p0.idx) >= 2 && Math.abs(bk.idx - p0.idx) <= 10) || ranked[1] || p0;
+            const secondary = boostForOled([
+              Math.round(p1.r / p1.score),
+              Math.round(p1.g / p1.score),
+              Math.round(p1.b / p1.score)
+            ], 125);
+
+            const accent = boostForOled([
+              Math.round((primary[0] + secondary[0] + 245) / 3),
+              Math.round((primary[1] + secondary[1] + 240) / 3),
+              Math.round((primary[2] + secondary[2] + 232) / 3)
+            ], 175);
+
+            state.palette.targetP = primary;
+            state.palette.targetS = secondary;
+            state.palette.targetA = accent;
+          } else if (fallback) {
+            state.palette.targetP = [...fallback.primary];
+            state.palette.targetS = [...fallback.secondary];
+            state.palette.targetA = [...fallback.accent];
+          } else {
+            // Monochrome / porcelain sleeve fallback aligned with LIVE JAZZ neon
+            state.palette.targetP = [255, 59, 92];
+            state.palette.targetS = [255, 184, 77];
+            state.palette.targetA = [242, 237, 228];
+          }
+        } catch (err) {
+          if (fallback) {
+            state.palette.targetP = [...fallback.primary];
+            state.palette.targetS = [...fallback.secondary];
+            state.palette.targetA = [...fallback.accent];
+          }
+        }
+        recomputeTargetSonicVector();
+      }
+
+      function applyAlbumArtwork(coverUrl, fallbackPalette) {
+        const ids = ['vinylSleeveArt', 'vinylLabelArt', 'vuAlbumArt', 'flowAlbumArt'];
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (el && el.getAttribute('src') !== coverUrl) {
+            el.src = coverUrl;
+          }
+        });
+
+        const probeImg = new Image();
+        if (!coverUrl.startsWith('data:')) {
+          probeImg.crossOrigin = 'Anonymous';
+        }
+        probeImg.onload = () => {
+          extractPaletteAndMetrics(probeImg, fallbackPalette);
+        };
+        probeImg.onerror = () => {
+          if (fallbackPalette) {
+            state.palette.targetP = [...fallbackPalette.primary];
+            state.palette.targetS = [...fallbackPalette.secondary];
+            state.palette.targetA = [...fallbackPalette.accent];
+          }
+        };
+        probeImg.src = coverUrl;
+      }
+
+      function scoreGenres(genres) {
+        if (!Array.isArray(genres) || !genres.length) return null;
+        const text = genres.join(' ').toLowerCase();
+        let e = 0, v = 0, w = 0, c = 0;
+
+        if (/edm|dance|house|techno|electro|drum and bass|club|hyperpop|disco|latin|reggaeton|cumbia/.test(text)) {
+          e += 0.24; v += 0.16; w -= 0.14;
+        }
+        if (/rock|punk|metal|grunge|garage|industrial/.test(text)) {
+          e += 0.22; v -= 0.06; c += 0.08;
+        }
+        if (/jazz|soul|motown|blues|bossa|funk|r&b|neo-soul|americana|folk|acoustic|singer-songwriter|country/.test(text)) {
+          w += 0.26; c += 0.10; e -= 0.08;
+        }
+        if (/ambient|chill|lo-fi|sleep|classical|chamber|piano|downtempo|dream pop|shoegaze/.test(text)) {
+          e -= 0.24; w += 0.16; v -= 0.08;
+        }
+        if (/art pop|experimental|prog|idm|math|avant|fusion|psychedelic|indie/.test(text)) {
+          c += 0.24;
+        }
+        if (/pop|funk|disco|tropical|cumbia|afrobeat/.test(text)) {
+          v += 0.20;
+        }
+        return { e, v, w, c };
+      }
+
+      function recomputeTargetSonicVector() {
+        const tr = state.track;
+        const bpm = tr.bpm || 104;
+        const tempoNorm = clamp01((bpm - 62) / 108);
+
+        if (state.sonic.hasExplicitPrior && tr.sonicVector) {
+          state.sonic.target = { ...tr.sonicVector };
+          state.sonic.sourceTag = `Crate Profile • ${Math.round(bpm)} BPM`;
+          return;
+        }
+
+        const cm = state.coverMetrics;
+        const tele = tr.telemetry || {};
+        const genreShift = scoreGenres(tr.genres || []);
+
+        // Deezer ReplayGain typically spans -16 dB (heavily mastered loud track) to -3 dB (quiet dynamic acoustic)
+        let loudnessEnergy = 0.56;
+        if (typeof tele.gain === 'number' && tele.gain !== 0) {
+          loudnessEnergy = clamp01((-tele.gain - 4.5) / 10.5);
+        }
+
+        let releaseWarmth = 0;
+        if (tr.releaseYear) {
+          if (tr.releaseYear < 1982) releaseWarmth = 0.18;
+          else if (tr.releaseYear < 2002) releaseWarmth = 0.08;
+          else if (tr.releaseYear >= 2018) releaseWarmth = -0.05;
+        }
+
+        let energy = clamp01(0.46 * loudnessEnergy + 0.34 * tempoNorm + 0.20 * (cm.ready ? cm.contrast : 0.45) + (genreShift ? genreShift.e : 0));
+        let valence = clamp01(0.35 * tempoNorm + 0.35 * (cm.ready ? cm.lum : 0.5) + 0.30 * (cm.ready ? cm.sat : 0.45) + (genreShift ? genreShift.v : 0));
+        let warmth = clamp01(0.52 * (cm.ready ? cm.warmth : 0.52) + 0.26 * (1 - tempoNorm * 0.65) + 0.22 + releaseWarmth + (genreShift ? genreShift.w : 0));
+        let complexity = clamp01(0.38 + 0.34 * (cm.ready ? cm.contrast : 0.45) + (tr.durationSec > 270 ? 0.12 : 0) + (genreShift ? genreShift.c : 0));
+
+        state.sonic.target = {
+          energy,
+          valence,
+          tempo: tempoNorm,
+          warmth,
+          complexity
+        };
+
+        const parts = [];
+        if (tele.hasDeezer) parts.push('Gain+BPM');
+        if (tr.genres && tr.genres.length) parts.push('Genre');
+        parts.push('Cover');
+        state.sonic.sourceTag = `${parts.join('+')} • ${Math.round(bpm)} BPM`;
+      }
+
+      function fetchTrackTelemetry(title, artist, trackKey) {
+        if (!title || !artist) return;
+        if (state.spotify.telemetryCache[trackKey]) {
+          const cached = state.spotify.telemetryCache[trackKey];
+          if (state.spotify.lastTrackKey === trackKey) {
+            if (cached.bpm) state.track.bpm = cached.bpm;
+            state.track.telemetry = cached;
+            recomputeTargetSonicVector();
+            AudioEngine.syncAudioPillUI();
+          }
+          return;
+        }
+
+        const cbName = '__stanmoreDz_' + Math.random().toString(36).slice(2, 9);
+        const script = document.createElement('script');
+        const cleanTitle = title.replace(/\s*\(.*?\)\s*/g, ' ').replace(/-\s*Remaster.*$/i, '').trim();
+        const query = encodeURIComponent(`artist:"${artist}" track:"${cleanTitle}"`);
+
+        const cleanup = () => {
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timeoutId = setTimeout(cleanup, 6500);
+
+        window[cbName] = (payload) => {
+          clearTimeout(timeoutId);
+          cleanup();
+          const hit = payload && Array.isArray(payload.data) && payload.data[0];
+          if (!hit) return;
+
+          const detailCb = '__stanmoreDzTrk_' + Math.random().toString(36).slice(2, 9);
+          const detailScript = document.createElement('script');
+          const detailCleanup = () => {
+            try { delete window[detailCb]; } catch (e) { window[detailCb] = undefined; }
+            if (detailScript.parentNode) detailScript.parentNode.removeChild(detailScript);
+          };
+          const t2 = setTimeout(detailCleanup, 6500);
+
+          window[detailCb] = (trk) => {
+            clearTimeout(t2);
+            detailCleanup();
+            if (!trk) return;
+            const bpm = (typeof trk.bpm === 'number' && trk.bpm >= 48 && trk.bpm <= 215) ? Math.round(trk.bpm) : null;
+            const gain = typeof trk.gain === 'number' ? trk.gain : null;
+            const result = { bpm, gain, hasDeezer: !!(bpm || gain !== null) };
+            state.spotify.telemetryCache[trackKey] = result;
+            if (state.spotify.lastTrackKey === trackKey) {
+              if (bpm) state.track.bpm = bpm;
+              state.track.telemetry = result;
+              recomputeTargetSonicVector();
+              AudioEngine.syncAudioPillUI();
+            }
+          };
+
+          detailScript.src = `https://api.deezer.com/track/${encodeURIComponent(hit.id)}?output=jsonp&callback=${detailCb}`;
+          detailScript.onerror = () => { clearTimeout(t2); detailCleanup(); };
+          document.head.appendChild(detailScript);
+        };
+
+        script.src = `https://api.deezer.com/search?q=${query}&limit=1&output=jsonp&callback=${cbName}`;
+        script.onerror = () => { clearTimeout(timeoutId); cleanup(); };
+        document.head.appendChild(script);
+      }
+
+      function updateSonicDnaDOM() {
+        const v = state.sonic.live;
+        const p = state.sonic.physics;
+        const setBar = (suffix, val) => {
+          const bar = document.getElementById('dnaBar' + suffix);
+          const txt = document.getElementById('dnaVal' + suffix);
+          if (bar) bar.style.width = Math.round(clamp01(val) * 100) + '%';
+          if (txt) txt.textContent = clamp01(val).toFixed(2);
+        };
+
+        setBar('E', v.energy);
+        setBar('V', v.valence);
+        setBar('T', v.tempo);
+        setBar('W', v.warmth);
+        setBar('C', v.complexity);
+
+        const arch = classifySonicArchetype(v);
+        state.sonic.archetype = arch;
+
+        const badge = document.getElementById('dnaArchetypeBadge');
+        if (badge) badge.textContent = arch;
+
+        const srcLabel = document.getElementById('dnaSourceLabel');
+        if (srcLabel) {
+          const micSuffix = state.audioSource === 'mic' ? ' + Room Mic' : '';
+          srcLabel.textContent = state.sonic.sourceTag + micSuffix;
+        }
+
+        const summary = document.getElementById('dnaPhysicsSummary');
+        if (summary) {
+          const lobes = Math.round(p.vinylLobes);
+          const vuTag = p.vuHarmonicGhost > 0.42 ? 'Dual-Phase VU' : 'Warm Coil VU';
+          const flowTag = p.flowCurlScale > 0.0029 ? 'Eddy Vortex Flow' : 'Long-Silk Flow';
+          summary.textContent = `${lobes}-Lobe Halo • ${vuTag} • ${flowTag}`;
+        }
+      }
+
+      function stepSonicAndPalette(dt, nowMs) {
+        const lerpRate = Math.min(1, dt * 2.4);
+        for (let i = 0; i < 3; i++) {
+          state.palette.p[i] += (state.palette.targetP[i] - state.palette.p[i]) * lerpRate;
+          state.palette.s[i] += (state.palette.targetS[i] - state.palette.s[i]) * lerpRate;
+          state.palette.a[i] += (state.palette.targetA[i] - state.palette.a[i]) * lerpRate;
+        }
+
+        const pStr = state.palette.p.map(Math.round).join(', ');
+        const sStr = state.palette.s.map(Math.round).join(', ');
+        const aStr = state.palette.a.map(Math.round).join(', ');
+
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--p-rgb', pStr);
+        rootStyle.setProperty('--s-rgb', sStr);
+        rootStyle.setProperty('--a-rgb', aStr);
+
+        const grad = `linear-gradient(90deg, rgb(${sStr}), rgb(${pStr}))`;
+        ['vinylProgressFill', 'vuProgressFill', 'flowProgressFill'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.background = grad;
+        });
+
+        const dot = document.getElementById('vinylAccentDot');
+        if (dot) {
+          dot.style.backgroundColor = `rgb(${sStr})`;
+          dot.style.boxShadow = `0 0 12px rgba(${sStr}, 0.72)`;
+        }
+
+        const shelf = document.getElementById('underShelfGlow');
+        if (shelf) {
+          const glowAlpha = (0.11 + state.bass * 0.19).toFixed(3);
+          shelf.style.background = `radial-gradient(65% 100% at 50% 100%, rgba(${pStr}, ${glowAlpha}), rgba(${sStr}, ${(glowAlpha * 0.45).toFixed(3)}) 52%, transparent 100%)`;
+        }
+
+        // Smoothly interpolate base 5D sonic vector toward track target
+        const vecRate = Math.min(1, dt * 1.65);
+        const cur = state.sonic.current;
+        const tgt = state.sonic.target;
+        cur.energy += (tgt.energy - cur.energy) * vecRate;
+        cur.valence += (tgt.valence - cur.valence) * vecRate;
+        cur.tempo += (tgt.tempo - cur.tempo) * vecRate;
+        cur.warmth += (tgt.warmth - cur.warmth) * vecRate;
+        cur.complexity += (tgt.complexity - cur.complexity) * vecRate;
+
+        // Blend subtle real-time Room Mic spectral color when mic is active
+        if (state.audioSource === 'mic' && state.isPlaying) {
+          const liveEnergy = clamp01(state.bass * 0.55 + state.mid * 0.35 + state.treble * 0.25);
+          const spectralWarmth = clamp01(0.5 + (state.bass - state.treble) * 0.55);
+          state.sonic.live = {
+            energy: clamp01(cur.energy * 0.72 + liveEnergy * 0.28),
+            valence: cur.valence,
+            tempo: cur.tempo,
+            warmth: clamp01(cur.warmth * 0.76 + spectralWarmth * 0.24),
+            complexity: clamp01(cur.complexity * 0.78 + state.sonic.micFlux * 0.22)
+          };
+        } else {
+          state.sonic.live = { ...cur };
+        }
+
+        state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
+
+        if (nowMs - state.lastDnaDomTick > 220) {
+          state.lastDnaDomTick = nowMs;
+          updateSonicDnaDOM();
+        }
+      }
+
+      // =========================================================
+      // 5. REAL-TIME ROOM AUDIO & BPM-SYNCED SIM GROOVE ENGINE
+      // =========================================================
+      const AudioEngine = {
+        ensureContext() {
+          if (!state.audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) state.audioCtx = new Ctx();
+          }
+          if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+          return state.audioCtx;
+        },
+
+        async enableLiveMic() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showNotice('Microphone Unavailable', 'Safari requires an https:// URL (like your GitHub Pages link) to enable live Room Mic analysis.');
+            return;
+          }
+
+          const wasSpotifyPlaying = state.spotify.connected && state.isPlaying;
+
+          try {
+            if (navigator.audioSession && 'type' in navigator.audioSession) {
+              try { navigator.audioSession.type = 'ambient'; } catch (e) {}
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              },
+              video: false
+            });
+
+            const ctx = this.ensureContext();
+            const source = ctx.createMediaStreamSource(stream);
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 1024;
+            analyser.smoothingTimeConstant = 0.76;
+            source.connect(analyser);
+
+            state.micStream = stream;
+            state.analyser = analyser;
+            state.micFreqData = new Uint8Array(analyser.frequencyBinCount);
+            state.micTimeData = new Uint8Array(analyser.fftSize);
+            state.audioSource = 'mic';
+            this.syncAudioPillUI();
+
+            // Monitor iPadOS audio-session mute / interruption
+            const audioTrack = stream.getAudioTracks()[0];
+            if (audioTrack) {
+              audioTrack.onmute = () => this.handleIpadMicConflict();
+            }
+
+            // If iPadOS paused Spotify upon mic activation, auto-resume Spotify via Web API after 550ms
+            if (state.micResumeTimer) clearTimeout(state.micResumeTimer);
+            if (wasSpotifyPlaying) {
+              state.micResumeTimer = setTimeout(async () => {
+                await SpotifyEngine.resumeIfPausedByMic();
+                if (state.micMuteCheckTimer) clearTimeout(state.micMuteCheckTimer);
+                state.micMuteCheckTimer = setTimeout(() => {
+                  this.verifyMicNotMutedByIpad();
+                }, 1750);
+              }, 550);
+            }
+          } catch (err) {
+            state.audioSource = 'sim';
+            this.syncAudioPillUI();
+            showNotice('Microphone Permission Needed', 'Allow microphone access in Safari Settings so the visualizer can hear your Marshall Stanmore II in the room.');
+          }
+        },
+
+        verifyMicNotMutedByIpad() {
+          if (state.audioSource !== 'mic' || !state.micStream || !state.analyser) return;
+          const track = state.micStream.getAudioTracks()[0];
+          if (track && (track.muted || track.readyState === 'ended')) {
+            this.handleIpadMicConflict();
+            return;
+          }
+          if (state.micTimeData && state.spotify.connected && state.isPlaying) {
+            state.analyser.getByteTimeDomainData(state.micTimeData);
+            let maxDev = 0;
+            for (let i = 0; i < state.micTimeData.length; i++) {
+              const dev = Math.abs(state.micTimeData[i] - 128);
+              if (dev > maxDev) maxDev = dev;
+            }
+            if (maxDev === 0) {
+              this.handleIpadMicConflict();
+            }
+          }
+        },
+
+        handleIpadMicConflict() {
+          if (state.audioSource !== 'mic') return;
+          this.disableLiveMic(true);
+          showNotice(
+            'iPad Audio Conflict → Switched to BPM Sync',
+            'iPadOS mutes Safari’s mic when Spotify outputs Bluetooth audio directly from this same iPad. Visuals are now locked to the song’s BPM! (Tip: stream Spotify from your phone to STANMORE II for 60fps Room Mic Live.)'
+          );
+        },
+
+        disableLiveMic(silent = false) {
+          if (state.micResumeTimer) clearTimeout(state.micResumeTimer);
+          if (state.micMuteCheckTimer) clearTimeout(state.micMuteCheckTimer);
+          if (state.micStream) {
+            state.micStream.getTracks().forEach(t => {
+              t.onmute = null;
+              t.stop();
+            });
+          }
+          state.micStream = null;
+          state.analyser = null;
+          state.audioSource = 'sim';
+          this.syncAudioPillUI();
+          if (!silent) {
+            showToast(state.spotify.connected ? `BPM Sync • ${Math.round(state.track.bpm || 100)}` : 'Sim Groove Audio');
+          }
+        },
+
+        toggleAudioSource() {
+          if (state.audioSource === 'mic') {
+            this.disableLiveMic(false);
+          } else {
+            this.enableLiveMic();
+          }
+        },
+
+        syncAudioPillUI() {
+          const icon = document.getElementById('audioToggleIcon');
+          const label = document.getElementById('audioToggleLabel');
+          const btn = document.getElementById('btnAudioToggle');
+          if (!icon || !label || !btn) return;
+
+          if (state.audioSource === 'mic') {
+            icon.className = 'ph-fill ph-microphone text-sm text-neonCoral animate-pulse';
+            label.textContent = 'Room Mic Live';
+            btn.className = 'min-h-[42px] px-3.5 rounded-full bg-neonCoral/15 hover:bg-neonCoral/25 border border-neonCoral/45 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap';
+          } else {
+            icon.className = 'ph-bold ph-metronome text-sm text-amberGold';
+            const bpm = Math.round(state.track.bpm || 100);
+            label.textContent = state.spotify.connected ? `BPM Sync • ${bpm}` : 'Sim Audio';
+            btn.className = 'min-h-[42px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap';
+          }
+        },
+
+        triggerAudibleBeat(freq = 62) {
+          if (!state.simAudible || state.audioSource === 'mic' || !state.isPlaying) return;
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * 1.6, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.14);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } catch (e) {}
+        },
+
+        sampleFrame(nowMs, dt) {
+          const bins = state.fftBins;
+          const peaks = state.peakBins;
+          const wave = state.waveData;
+          const gain = state.gain;
+          const gate = state.noiseGate;
+
+          if (state.audioSource === 'mic' && state.analyser && state.micFreqData && state.micTimeData) {
+            state.analyser.getByteFrequencyData(state.micFreqData);
+            state.analyser.getByteTimeDomainData(state.micTimeData);
+
+            const nFreq = state.micFreqData.length;
+            let energySum = 0;
+
+            for (let i = 0; i < 64; i++) {
+              const t0 = i / 64;
+              const t1 = (i + 1) / 64;
+              const startIdx = Math.max(1, Math.floor(Math.pow(t0, 2.05) * (nFreq * 0.72)));
+              const endIdx = Math.max(startIdx + 1, Math.floor(Math.pow(t1, 2.05) * (nFreq * 0.72)));
+              let sum = 0;
+              for (let k = startIdx; k < endIdx && k < nFreq; k++) {
+                sum += state.micFreqData[k];
+              }
+              let norm = (sum / Math.max(1, endIdx - startIdx)) / 255;
+              norm = norm <= gate ? 0 : ((norm - gate) / (1 - gate)) * gain;
+              norm = Math.min(1, Math.max(0, norm));
+              bins[i] += (norm - bins[i]) * (norm > bins[i] ? 0.58 : 0.24);
+              energySum += bins[i];
+            }
+
+            const flux = Math.min(1, Math.abs(energySum - state.sonic.prevEnergySum) * 0.16);
+            state.sonic.prevEnergySum = energySum;
+            state.sonic.micFlux += (flux - state.sonic.micFlux) * 0.08;
+
+            const step = Math.max(1, Math.floor(state.micTimeData.length / 256));
+            for (let i = 0; i < 256; i++) {
+              const raw = (state.micTimeData[Math.min(state.micTimeData.length - 1, i * step)] - 128) / 128;
+              wave[i] = Math.max(-1, Math.min(1, raw * gain * 1.45));
+            }
+          } else {
+            // Musical BPM-Synced Groove Synthesizer modulated by the 5D Sonic Vector
+            const t = nowMs / 1000;
+            const bpm = state.track.bpm || 100;
+            const beatFreq = bpm / 60;
+            const beatPhase = (t * beatFreq) % 1;
+            const barBeat = Math.floor((t * beatFreq) % 4);
+
+            if (barBeat !== state.simStep) {
+              state.simStep = barBeat;
+              if (barBeat === 0 || barBeat === 2) this.triggerAudibleBeat(58);
+            }
+
+            const v = state.sonic.current;
+            const energyScale = state.isPlaying ? (0.48 + v.energy * 0.58) * (gain / 1.25) : 0.04;
+            const kick = state.isPlaying ? Math.pow(Math.max(0, 1 - beatPhase * 3.1), 2.3) : 0;
+            const snarePhase = ((t * beatFreq + 0.5) % 1);
+            const snare = (state.isPlaying && (barBeat === 1 || barBeat === 3))
+              ? Math.pow(Math.max(0, 1 - snarePhase * 4.0), 2.0) * (0.45 + v.energy * 0.5)
+              : 0;
+            const hatPhase = (t * beatFreq * 2) % 1;
+            const hihat = state.isPlaying ? Math.pow(Math.max(0, 1 - hatPhase * 5.2), 2.2) * (0.25 + v.complexity * 0.45) : 0;
+
+            for (let i = 0; i < 64; i++) {
+              const u = i / 63;
+              const subEnv = Math.exp(-u * 6.4) * kick * 0.96;
+              const midChord = Math.exp(-Math.pow((u - 0.34) * 4.2, 2)) *
+                (0.32 + 0.26 * Math.sin(t * 2.4 + i * 0.28) + 0.18 * Math.cos(t * 1.7 - i * 0.19) + snare * 0.65);
+              const presence = Math.exp(-Math.pow((u - 0.68) * 4.8, 2)) *
+                (0.18 + 0.16 * Math.sin(t * 4.3 + i * 0.55) + hihat * 0.72) * (1.15 - v.warmth * 0.45);
+              const target = state.isPlaying
+                ? Math.min(1, Math.max(0.015, (subEnv + midChord + presence) * energyScale))
+                : 0.012;
+              bins[i] += (target - bins[i]) * 0.32;
+            }
+
+            for (let i = 0; i < 256; i++) {
+              const x = (i / 255) * Math.PI * 2;
+              const env = Math.sin(i / 255 * Math.PI);
+              if (state.isPlaying) {
+                const w1 = Math.sin(x * (2 + Math.round(v.complexity * 2)) - t * 6.2) * (0.26 + kick * 0.42);
+                const w2 = Math.sin(x * 7 + t * 10.5) * (0.12 + snare * 0.24) * v.complexity;
+                wave[i] = Math.max(-1, Math.min(1, (w1 + w2) * env * energyScale));
+              } else {
+                wave[i] *= 0.88;
+              }
+            }
+          }
+
+          // Peak hold & frequency band integration
+          let bSum = 0, mSum = 0, tSum = 0;
+          for (let i = 0; i < 64; i++) {
+            if (bins[i] >= peaks[i]) {
+              peaks[i] = bins[i];
+            } else {
+              peaks[i] = Math.max(0, peaks[i] - dt * 0.42);
+            }
+            if (i < 10) bSum += bins[i];
+            else if (i < 34) mSum += bins[i];
+            else tSum += bins[i];
+          }
+
+          state.bass = bSum / 10;
+          state.mid = mSum / 24;
+          state.treble = tSum / 30;
+
+          // Stereo VU channel levels & matrix-driven needle ballistics
+          const targetL = Math.min(1, state.bass * 0.62 + state.mid * 0.46);
+          const targetR = Math.min(1, state.mid * 0.52 + state.treble * 0.54 + state.bass * 0.24);
+          state.rmsL = targetL;
+          state.rmsR = targetR;
+
+          const atk = state.sonic.physics.vuAttack;
+          const dec = state.sonic.physics.vuDecay;
+          state.needleL += (targetL - state.needleL) * (targetL > state.needleL ? atk : dec);
+          state.needleR += (targetR - state.needleR) * (targetR > state.needleR ? atk : dec);
+
+          const liveMeter = document.getElementById('drawerLiveMeter');
+          if (liveMeter) {
+            liveMeter.style.width = Math.round(Math.min(100, Math.max(4, (state.bass * 0.55 + state.mid * 0.45) * 100))) + '%';
+          }
+        }
+      };
+
+      // =========================================================
+      // 6. 60FPS MULTI-MODE CANVAS RENDERER (VINYL • VU • FLOW)
+      // =========================================================
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let viewDpr = Math.min(2, window.devicePixelRatio || 1);
+
+      function initRibbons() {
+        const count = 78;
+        state.ribbons = [];
+        for (let i = 0; i < count; i++) {
+          state.ribbons.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            px: 0,
+            py: 0,
+            hueSlot: i % 3,
+            speed: 0.65 + Math.random() * 0.85,
+            width: 1.1 + Math.random() * 2.3,
+            life: Math.random() * 260,
+            maxLife: 180 + Math.random() * 220
+          });
+          state.ribbons[i].px = state.ribbons[i].x;
+          state.ribbons[i].py = state.ribbons[i].y;
+        }
+      }
+
+      function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        viewDpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.floor(viewW * viewDpr);
+        canvas.height = Math.floor(viewH * viewDpr);
+        ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+        if (!state.ribbons.length) initRibbons();
+      }
+
+      function rgbCss(arr, alpha = 1) {
+        return `rgba(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}, ${alpha})`;
+      }
+
+      function drawSmoothClosedContour(c, pts) {
+        const n = pts.length;
+        if (n < 3) return;
+        c.beginPath();
+        const mid0X = (pts[n - 1].x + pts[0].x) * 0.5;
+        const mid0Y = (pts[n - 1].y + pts[0].y) * 0.5;
+        c.moveTo(mid0X, mid0Y);
+        for (let i = 0; i < n; i++) {
+          const next = pts[(i + 1) % n];
+          const midX = (pts[i].x + next.x) * 0.5;
+          const midY = (pts[i].y + next.y) * 0.5;
+          c.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+        c.closePath();
+      }
+
+      function drawVinylAura(nowSec) {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        const wrapper = document.getElementById('vinylUnitWrapper');
+        const titleEl = document.getElementById('vinylTitleText');
+        let cx = viewW * 0.5;
+        let cy = viewH * 0.36;
+        let unitW = Math.min(viewW * 0.55, 520);
+        let unitH = unitW / 1.46;
+
+        if (wrapper) {
+          const r = wrapper.getBoundingClientRect();
+          if (r.width > 20) {
+            cx = r.left + r.width * 0.5;
+            cy = r.top + r.height * 0.5;
+            unitW = r.width;
+            unitH = r.height;
+          }
+        }
+
+        const phys = state.sonic.physics;
+        const p = state.palette.p;
+        const s = state.palette.s;
+        const a = state.palette.a;
+
+        // Ambient radial room backdrop anchored behind the sleeve + emerging vinyl
+        const bgRadius = Math.max(unitW, unitH) * 1.18 + state.bass * 60;
+        const auraGrad = ctx.createRadialGradient(
+          cx,
+          cy - phys.vinylValenceLift * 0.35,
+          unitH * 0.14,
+          cx,
+          cy,
+          bgRadius
+        );
+        auraGrad.addColorStop(0, rgbCss(p, 0.30 + state.bass * 0.18));
+        auraGrad.addColorStop(0.46, rgbCss(s, 0.14 + state.mid * 0.10));
+        auraGrad.addColorStop(1, 'rgba(5, 5, 7, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Compute safe vertical radius ceiling so bottom halo rings never slice across the eyebrow/title text
+        let maxSafeBottomY = cy + unitH * 0.63;
+        if (titleEl) {
+          const tr = titleEl.getBoundingClientRect();
+          if (tr.top > cy + 40) {
+            maxSafeBottomY = tr.top - 34;
+          }
+        }
+        const maxRyAllowed = Math.max(unitH * 0.50, maxSafeBottomY - cy);
+
+        // Barycentric harmonic crossfade between integer lobe counts so cymatic rings stay 100% seamless
+        const lobesExact = phys.vinylLobes;
+        const l0 = Math.floor(lobesExact);
+        const l1 = l0 + 1;
+        const lFrac = lobesExact - l0;
+
+        const ringCount = Math.round(phys.vinylRings);
+        const baseRx = unitW * 0.54;
+        const baseRy = Math.min(unitH * 0.58, maxRyAllowed * 0.86);
+        const samples = 56;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let ring = 0; ring < ringCount; ring++) {
+          const ringNorm = ring / Math.max(1, ringCount - 1);
+          const rx = baseRx + ring * 14 + state.bass * phys.vinylExcursion * (0.65 + ringNorm * 0.5);
+          const ry = Math.min(
+            maxRyAllowed,
+            (baseRy + ring * 10 + state.bass * phys.vinylExcursion * 0.52) * 0.94
+          );
+
+          const pts = [];
+          const phase = nowSec * phys.vinylOrbit * (ring % 2 === 0 ? 1 : -0.78) + ring * 0.9;
+
+          for (let i = 0; i < samples; i++) {
+            const theta = (i / samples) * Math.PI * 2;
+            const binIdx = Math.floor(((i / samples) * 44)) % 44;
+            const audioLift = state.fftBins[binIdx] * phys.vinylExcursion * (0.55 + ringNorm * 0.45);
+            const hWave =
+              (1 - lFrac) * Math.sin(theta * l0 + phase) +
+              lFrac * Math.sin(theta * l1 + phase);
+            const mod = hWave * (7 + state.mid * 15) + audioLift;
+
+            pts.push({
+              x: cx + Math.cos(theta) * (rx + mod),
+              y: cy + Math.sin(theta) * (ry + mod * 0.68)
+            });
+          }
+
+          drawSmoothClosedContour(ctx, pts);
+          const col = ring === 0 ? s : (ring === 1 ? p : a);
+          ctx.strokeStyle = rgbCss(col, (0.46 - ringNorm * 0.20) * (state.isPlaying ? 1 : 0.45));
+          ctx.lineWidth = ring === 0 ? 2.1 : 1.35;
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = rgbCss(col, 0.45);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawSingleVuMeter(x, y, w, h, level, label) {
+        if (w < 90 || h < 75) return;
+        const p = state.palette.p;
+        const s = state.palette.s;
+
+        ctx.save();
+        // Recessed warm-backlit analog housing
+        const r = 18;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        const housingGrad = ctx.createLinearGradient(x, y, x, y + h);
+        housingGrad.addColorStop(0, 'rgba(22, 19, 18, 0.86)');
+        housingGrad.addColorStop(1, 'rgba(9, 9, 13, 0.92)');
+        ctx.fillStyle = housingGrad;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.stroke();
+
+        // Warm incandescentamber bulb glow from pivot
+        const pivotX = x + w * 0.5;
+        const pivotY = y + h * 0.83;
+        const radius = Math.min(w * 0.41, h * 0.64);
+
+        const bulb = ctx.createRadialGradient(pivotX, pivotY - radius * 0.35, 8, pivotX, pivotY, radius * 1.25);
+        bulb.addColorStop(0, rgbCss(s, 0.20 + level * 0.14));
+        bulb.addColorStop(0.6, rgbCss(p, 0.07));
+        bulb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bulb;
+        ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+
+        // Channel header
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.font = '600 10px "DM Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, pivotX, y + 20);
+
+        const startA = -Math.PI * 0.78;
+        const endA = -Math.PI * 0.22;
+        const zeroDbT = 0.74;
+        const zeroA = startA + (endA - startA) * zeroDbT;
+
+        // Normal scale arc (-20 to 0 dB)
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, radius, startA, zeroA);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Redline overload arc (0 to +3 dB)
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, radius, zeroA, endA);
+        ctx.strokeStyle = 'rgba(255, 59, 92, 0.95)';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // Precision dB tick marks & labels
+        const marks = [
+          { t: 0.00, txt: '-20' },
+          { t: 0.24, txt: '-10' },
+          { t: 0.42, txt: '-7' },
+          { t: 0.56, txt: '-5' },
+          { t: 0.66, txt: '-3' },
+          { t: 0.74, txt: '0' },
+          { t: 0.88, txt: '+2' },
+          { t: 1.00, txt: '+3' }
+        ];
+
+        ctx.font = '600 9.5px "DM Sans", sans-serif';
+        marks.forEach(mk => {
+          const ang = startA + (endA - startA) * mk.t;
+          const isHot = mk.t >= zeroDbT;
+          const rIn = radius - 7;
+          const rOut = radius + 2;
+          ctx.beginPath();
+          ctx.moveTo(pivotX + Math.cos(ang) * rIn, pivotY + Math.sin(ang) * rIn);
+          ctx.lineTo(pivotX + Math.cos(ang) * rOut, pivotY + Math.sin(ang) * rOut);
+          ctx.strokeStyle = isHot ? 'rgba(255, 59, 92, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          const rTxt = radius - 16;
+          ctx.fillStyle = isHot ? 'rgba(255, 92, 114, 0.95)' : 'rgba(255, 255, 255, 0.60)';
+          ctx.fillText(mk.txt, pivotX + Math.cos(ang) * rTxt, pivotY + Math.sin(ang) * rTxt + 3);
+        });
+
+        // VU emblem
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+        ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('VU', pivotX, pivotY - radius * 0.36);
+
+        // Moving-coil needle
+        const clamped = Math.min(1.04, Math.max(0.01, level));
+        const needleAng = startA + (endA - startA) * Math.pow(clamped, 0.78);
+        const tipX = pivotX + Math.cos(needleAng) * (radius + 5);
+        const tipY = pivotY + Math.sin(needleAng) * (radius + 5);
+
+        ctx.save();
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = clamped > zeroDbT ? 'rgba(255, 59, 92, 0.75)' : rgbCss(s, 0.65);
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(tipX, tipY);
+        ctx.strokeStyle = '#FFF7EB';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // Brushed pivot cap
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#14141a';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawLoungeVu(nowSec) {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        const p = state.palette.p;
+        const s = state.palette.s;
+        const a = state.palette.a;
+        const phys = state.sonic.physics;
+
+        // Measure centerpiece album box & metadata deck so meters flank cleanly with zero overlap
+        const artBox = document.getElementById('vuCenterArtBox');
+        const metaDeck = document.getElementById('vuMetaDeck');
+        const artRect = artBox ? artBox.getBoundingClientRect() : null;
+        const metaRect = metaDeck ? metaDeck.getBoundingClientRect() : null;
+
+        // Soft ambient studio glow behind the 3-bay mastering bridge
+        const glowY = artRect && artRect.height > 0 ? artRect.top + artRect.height * 0.5 : viewH * 0.24;
+        const bridgeGlow = ctx.createRadialGradient(viewW * 0.5, glowY, 20, viewW * 0.5, glowY, viewW * 0.52);
+        bridgeGlow.addColorStop(0, rgbCss(p, 0.17 + state.bass * 0.12));
+        bridgeGlow.addColorStop(0.55, rgbCss(s, 0.08));
+        bridgeGlow.addColorStop(1, 'rgba(5, 5, 7, 0)');
+        ctx.fillStyle = bridgeGlow;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        if (artRect && artRect.width > 40 && viewW >= 620) {
+          const gap = Math.min(28, Math.max(16, viewW * 0.022));
+          const maxMeterW = Math.min(340, artRect.left - gap - 28);
+          if (maxMeterW >= 130) {
+            const meterH = artRect.height;
+            const leftX = artRect.left - gap - maxMeterW;
+            const rightX = artRect.right + gap;
+            drawSingleVuMeter(leftX, artRect.top, maxMeterW, meterH, state.needleL, 'LEFT • STANMORE');
+            drawSingleVuMeter(rightX, artRect.top, maxMeterW, meterH, state.needleR, 'RIGHT • STANMORE');
+          }
+        }
+
+        const lowerTop = (metaRect && metaRect.bottom > 0) ? metaRect.bottom + 18 : viewH * 0.48;
+        const availH = Math.max(120, viewH - lowerTop - 26);
+
+        // Stereo Oscilloscope Ribbon + Matrix-Driven Harmonic Counter-Ribbon
+        const waveCenterY = lowerTop + availH * 0.20;
+        const waveAmp = Math.min(46, availH * 0.17);
+        const marginX = Math.max(36, viewW * 0.10);
+        const spanW = viewW - marginX * 2;
+
+        if (phys.vuHarmonicGhost > 0.08) {
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i < 128; i++) {
+            const t = i / 127;
+            const wx = marginX + t * spanW;
+            const sample = state.waveData[(i * 2 + 28) % 256];
+            const wy = waveCenterY - sample * waveAmp * 0.82 + Math.sin(t * Math.PI * 3 + nowSec * 2.5) * 3;
+            if (i === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.strokeStyle = rgbCss(p, phys.vuHarmonicGhost * 0.42);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        const waveGrad = ctx.createLinearGradient(marginX, 0, marginX + spanW, 0);
+        waveGrad.addColorStop(0, rgbCss(s, 0.05));
+        waveGrad.addColorStop(0.2, rgbCss(s, 0.92));
+        waveGrad.addColorStop(0.5, rgbCss(a, 0.98));
+        waveGrad.addColorStop(0.8, rgbCss(p, 0.92));
+        waveGrad.addColorStop(1, rgbCss(p, 0.05));
+
+        ctx.beginPath();
+        for (let i = 0; i < 128; i++) {
+          const t = i / 127;
+          const wx = marginX + t * spanW;
+          const wy = waveCenterY + state.waveData[i * 2] * waveAmp;
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.strokeStyle = waveGrad;
+        ctx.lineWidth = 2.3;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = rgbCss(s, 0.45);
+        ctx.stroke();
+        ctx.restore();
+
+        // 56-Band Precision OLED Spectrum Analyzer + Subtle Floor Reflection
+        const barsCount = 56;
+        const specBottomY = viewH - 34;
+        const maxBarH = Math.max(64, specBottomY - (waveCenterY + waveAmp + 16));
+        const slotW = spanW / barsCount;
+        const barW = Math.max(3, slotW * phys.vuBarFill);
+
+        for (let i = 0; i < barsCount; i++) {
+          const u = i / (barsCount - 1);
+          const val = state.fftBins[i];
+          const peak = state.peakBins[i];
+          const bh = Math.max(4, val * maxBarH);
+          const bx = marginX + i * slotW + (slotW - barW) * 0.5;
+          const by = specBottomY - bh;
+
+          const rCol = Math.round(s[0] * (1 - u) + p[0] * u);
+          const gCol = Math.round(s[1] * (1 - u) + p[1] * u);
+          const bCol = Math.round(s[2] * (1 - u) + p[2] * u);
+
+          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.88)`;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, barW, bh, barW * 0.45);
+          ctx.fill();
+
+          // Floating peak cap
+          const py = specBottomY - Math.max(6, peak * maxBarH) - 4;
+          ctx.fillStyle = rgbCss(a, 0.78);
+          ctx.fillRect(bx, py, barW, 2);
+
+          // Floor reflection
+          const refH = Math.min(20, bh * 0.22);
+          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.14)`;
+          ctx.beginPath();
+          ctx.roundRect(bx, specBottomY + 4, barW, refH, barW * 0.45);
+          ctx.fill();
+        }
+      }
+
+      function drawFlowCanvas(nowSec) {
+        const phys = state.sonic.physics;
+        const p = state.palette.p;
+        const s = state.palette.s;
+        const a = state.palette.a;
+
+        // Oil-on-water trail persistence controlled by 5D Sonic Matrix
+        ctx.fillStyle = `rgba(5, 5, 7, ${phys.flowTrailFade.toFixed(3)})`;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const curlScale = phys.flowCurlScale;
+        const speedMul = (state.isPlaying ? 1 : 0.22) * phys.flowVelocity * (1 + state.bass * 1.35);
+        const colors = [p, s, a];
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+
+        for (let i = 0; i < state.ribbons.length; i++) {
+          const rb = state.ribbons[i];
+          rb.px = rb.x;
+          rb.py = rb.y;
+
+          const nx = rb.x * curlScale;
+          const ny = rb.y * curlScale;
+          const angle =
+            Math.sin(nx * 2.1 + nowSec * 0.48) * Math.PI +
+            Math.cos(ny * 2.3 - nowSec * 0.37) * Math.PI +
+            Math.sin((nx + ny) * 1.4 + nowSec * 0.25) * 1.3;
+
+          const vStep = (1.6 + rb.speed * 1.8) * speedMul;
+          rb.x += Math.cos(angle) * vStep;
+          rb.y += Math.sin(angle) * vStep - phys.flowBuoyancy * 0.85;
+          rb.life++;
+
+          if (rb.x < -30 || rb.x > viewW + 30 || rb.y < -30 || rb.y > viewH + 30 || rb.life > rb.maxLife) {
+            rb.x = Math.random() * viewW;
+            rb.y = Math.random() * viewH;
+            rb.px = rb.x;
+            rb.py = rb.y;
+            rb.life = 0;
+            continue;
+          }
+
+          const fade = Math.sin((rb.life / rb.maxLife) * Math.PI);
+          const col = colors[rb.hueSlot];
+          ctx.beginPath();
+          ctx.moveTo(rb.px, rb.py);
+          ctx.lineTo(rb.x, rb.y);
+          ctx.strokeStyle = rgbCss(col, Math.min(0.82, fade * (0.34 + state.mid * 0.48)));
+          ctx.lineWidth = rb.width * phys.flowStrokeScale * (0.85 + state.bass * 0.75);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================
+      // 7. MULTI-ACCOUNT SPOTIFY WEB API (PKCE + AUTO-FOLLOW)
+      // =========================================================
+      const SPOTIFY_SCOPES = [
+        'user-read-playback-state',
+        'user-modify-playback-state',
+        'user-read-currently-playing',
+        'playlist-read-private',
+        'playlist-read-collaborative'
+      ].join(' ');
+
+      function normalizeClientId(raw) {
+        return String(raw || '').trim().toLowerCase().replace(/[^a-f0-9]/g, '');
+      }
+
+      function getRedirectUri() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      function base64UrlEncode(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      async function generatePkcePair() {
+        const rand = new Uint8Array(48);
+        window.crypto.getRandomValues(rand);
+        const verifier = base64UrlEncode(rand);
+        const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+        const challenge = base64UrlEncode(new Uint8Array(digest));
+        return { verifier, challenge };
+      }
+
+      const SpotifyEngine = {
+        getActiveAccount() {
+          return state.spotify.accounts.find(a => a.id === state.spotify.activeAccountId) || state.spotify.accounts[0] || null;
+        },
+
+        syncActivePointers() {
+          const acc = this.getActiveAccount();
+          if (acc) {
+            state.spotify.activeAccountId = acc.id;
+            state.spotify.connected = true;
+            state.spotify.accessToken = acc.accessToken || '';
+            state.spotify.refreshToken = acc.refreshToken || '';
+            state.spotify.expiresAt = acc.expiresAt || 0;
+          } else {
+            state.spotify.activeAccountId = '';
+            state.spotify.connected = false;
+            state.spotify.accessToken = '';
+            state.spotify.refreshToken = '';
+            state.spotify.expiresAt = 0;
+          }
+          this.renderAccountsUI();
+          AudioEngine.syncAudioPillUI();
+        },
+
+        async persistAccounts() {
+          await StorageVault.set('sp_accounts_v2', JSON.stringify(state.spotify.accounts));
+          await StorageVault.set('sp_active_account_id', state.spotify.activeAccountId || '');
+          await StorageVault.set('sp_auto_follow', state.spotify.autoFollow ? '1' : '0');
+          const active = this.getActiveAccount();
+          if (active && active.refreshToken) {
+            await StorageVault.set('sp_refresh_token', active.refreshToken);
+          } else {
+            await StorageVault.remove('sp_refresh_token');
+          }
+        },
+
+        async startPkceLogin(forceAccountDialog = false) {
+          const field = document.getElementById('clientIdField');
+          const cid = normalizeClientId((field && field.value) || state.spotify.clientId || HARDCODED_SPOTIFY_CLIENT_ID);
+          if (cid.length < 24) {
+            showNotice('Spotify Client ID Needed', 'Paste your 32-character Spotify Developer Client ID first.');
+            return;
+          }
+          state.spotify.clientId = cid;
+          await StorageVault.set('sp_client_id', cid);
+
+          const { verifier, challenge } = await generatePkcePair();
+          await StorageVault.set('sp_pkce_verifier', verifier);
+
+          const params = new URLSearchParams({
+            client_id: cid,
+            response_type: 'code',
+            redirect_uri: getRedirectUri(),
+            code_challenge_method: 'S256',
+            code_challenge: challenge,
+            scope: SPOTIFY_SCOPES
+          });
+          if (forceAccountDialog) {
+            params.set('show_dialog', 'true');
+          }
+          window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
+        },
+
+        async handleOAuthCallbackIfPresent() {
+          const url = new URL(window.location.href);
+          const code = url.searchParams.get('code');
+          const error = url.searchParams.get('error');
+
+          if (error) {
+            window.history.replaceState({}, document.title, getRedirectUri());
+            showNotice('Spotify Login Declined', 'Spotify returned: ' + error + '. Check that this email is added under Spotify Dev Dashboard → Settings → User Management.');
+            return;
+          }
+          if (!code) return;
+
+          window.history.replaceState({}, document.title, getRedirectUri());
+          const verifier = await StorageVault.get('sp_pkce_verifier', '');
+          const cid = normalizeClientId(state.spotify.clientId || HARDCODED_SPOTIFY_CLIENT_ID);
+          if (!verifier || !cid) return;
+
+          try {
+            const res = await fetch('https://accounts.spotify.com/api/token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                client_id: cid,
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: getRedirectUri(),
+                code_verifier: verifier
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+              showNotice('Spotify Token Error', (data && data.error_description) || 'Verify your Redirect URI matches exactly in the Spotify Developer Dashboard.');
+              return;
+            }
+
+            const expiresAt = Date.now() + (data.expires_in || 3600) * 1000 - 45000;
+            const profile = await this.fetchUserProfile(data.access_token);
+            const accId = (profile && profile.id) || ('acct_' + Date.now());
+            const displayName = (profile && (profile.display_name || profile.id)) || 'Spotify Listener';
+
+            const existingIdx = state.spotify.accounts.findIndex(a => a.id === accId);
+            const record = {
+              id: accId,
+              displayName,
+              accessToken: data.access_token,
+              refreshToken: data.refresh_token || (existingIdx >= 0 ? state.spotify.accounts[existingIdx].refreshToken : ''),
+              expiresAt
+            };
+
+            if (existingIdx >= 0) state.spotify.accounts[existingIdx] = record;
+            else state.spotify.accounts.push(record);
+
+            state.spotify.activeAccountId = accId;
+            this.syncActivePointers();
+            await this.persistAccounts();
+            showToast(`Linked ${displayName}`);
+            this.pollCurrentlyPlaying();
+          } catch (err) {
+            showNotice('Spotify Network Error', 'Could not finish Spotify token exchange: ' + err.message);
+          }
+        },
+
+        async fetchUserProfile(accessToken) {
+          try {
+            const res = await fetch('https://api.spotify.com/v1/me', {
+              headers: { Authorization: 'Bearer ' + accessToken }
+            });
+            if (!res.ok) return null;
+            return await res.json();
+          } catch (e) {
+            return null;
+          }
+        },
+
+        async ensureValidToken(acc) {
+          if (!acc) return '';
+          if (acc.accessToken && Date.now() < (acc.expiresAt || 0)) {
+            return acc.accessToken;
+          }
+          if (!acc.refreshToken) return '';
+
+          const cid = normalizeClientId(state.spotify.clientId || HARDCODED_SPOTIFY_CLIENT_ID);
+          try {
+            const res = await fetch('https://accounts.spotify.com/api/token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                client_id: cid,
+                grant_type: 'refresh_token',
+                refresh_token: acc.refreshToken
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.access_token) return '';
+
+            acc.accessToken = data.access_token;
+            if (data.refresh_token) acc.refreshToken = data.refresh_token;
+            acc.expiresAt = Date.now() + (data.expires_in || 3600) * 1000 - 45000;
+
+            if (!acc.displayName || acc.displayName === 'Spotify Account') {
+              const prof = await this.fetchUserProfile(acc.accessToken);
+              if (prof) {
+                acc.id = prof.id || acc.id;
+                acc.displayName = prof.display_name || prof.id || 'Spotify Listener';
+              }
+            }
+
+            this.syncActivePointers();
+            await this.persistAccounts();
+            return acc.accessToken;
+          } catch (e) {
+            return '';
+          }
+        },
+
+        async apiFetch(path, options = {}, accountOverride = null) {
+          const acc = accountOverride || this.getActiveAccount();
+          if (!acc) return null;
+          const token = await this.ensureValidToken(acc);
+          if (!token) return null;
+
+          const headers = Object.assign({}, options.headers || {}, {
+            Authorization: 'Bearer ' + token
+          });
+          const res = await fetch('https://api.spotify.com/v1' + path, Object.assign({}, options, { headers }));
+          return res;
+        },
+
+        async resolveContextLabel(ctxObj) {
+          if (!ctxObj || !ctxObj.uri) return 'Spotify Live';
+          const uri = ctxObj.uri;
+          if (state.spotify.contextCache[uri]) return state.spotify.contextCache[uri];
+
+          const parts = uri.split(':');
+          const type = parts[1];
+          const id = parts[2];
+
+          if (type === 'playlist' && id) {
+            try {
+              const res = await this.apiFetch(`/playlists/${encodeURIComponent(id)}?fields=name`);
+              if (res && res.ok) {
+                const d = await res.json();
+                if (d && d.name) {
+                  state.spotify.contextCache[uri] = d.name;
+                  return d.name;
+                }
+              }
+            } catch (e) {}
+          } else if (type === 'album' && id) {
+            try {
+              const res = await this.apiFetch(`/albums/${encodeURIComponent(id)}`);
+              if (res && res.ok) {
+                const d = await res.json();
+                if (d && d.name) {
+                  state.spotify.contextCache[uri] = d.name;
+                  return d.name;
+                }
+              }
+            } catch (e) {}
+          } else if (type === 'collection') {
+            return 'Liked Songs';
+          }
+          return 'Spotify Stream';
+        },
+
+        async resolveArtistGenres(artistId) {
+          if (!artistId) return [];
+          if (state.spotify.artistCache[artistId]) return state.spotify.artistCache[artistId];
+          try {
+            const res = await this.apiFetch(`/artists/${encodeURIComponent(artistId)}`);
+            if (res && res.ok) {
+              const d = await res.json();
+              const genres = Array.isArray(d.genres) ? d.genres : [];
+              state.spotify.artistCache[artistId] = genres;
+              return genres;
+            }
+          } catch (e) {}
+          return [];
+        },
+
+        async pollCurrentlyPlaying() {
+          if (!state.spotify.connected || !state.spotify.accounts.length) return;
+          try {
+            const res = await this.apiFetch('/me/player');
+            if (!res) return;
+
+            if (res.status === 204) {
+              state.spotify.activeIsPlaying = false;
+              await this.checkAutoFollowOtherAccounts();
+              return;
+            }
+            if (!res.ok) return;
+
+            const data = await res.json();
+            if (!data || !data.item) return;
+
+            const item = data.item;
+            state.spotify.activeIsPlaying = !!data.is_playing;
+            state.isPlaying = !!data.is_playing;
+
+            const title = item.name || 'Unknown Track';
+            const artists = Array.isArray(item.artists) ? item.artists.map(a => a.name).join(', ') : 'Unknown Artist';
+            const primaryArtistName = (Array.isArray(item.artists) && item.artists[0] && item.artists[0].name) || artists;
+            const primaryArtistId = (Array.isArray(item.artists) && item.artists[0] && item.artists[0].id) || '';
+            const images = (item.album && item.album.images) || [];
+            const coverUrl = (images[0] && images[0].url) || state.track.coverUri;
+            const releaseDate = (item.album && item.album.release_date) || '';
+            const releaseYear = releaseDate ? parseInt(releaseDate.slice(0, 4), 10) : null;
+            const deviceName = (data.device && data.device.name) ? data.device.name : 'Spotify Connect';
+
+            const trackKey = item.id || (title + '::' + primaryArtistName);
+            const isNewTrack = trackKey !== state.spotify.lastTrackKey;
+
+            state.track.title = title;
+            state.track.artist = artists;
+            state.track.device = deviceName;
+            state.track.durationSec = Math.max(1, Math.round((item.duration_ms || 1000) / 1000));
+            state.track.progressSec = Math.min(state.track.durationSec, Math.round((data.progress_ms || 0) / 1000));
+            state.track.releaseYear = releaseYear;
+            state.lastSecondTick = performance.now();
+
+            if (isNewTrack) {
+              state.spotify.lastTrackKey = trackKey;
+              state.sonic.hasExplicitPrior = false;
+              state.track.bpm = 104;
+              state.track.telemetry = null;
+              state.track.genres = [];
+
+              if (coverUrl && coverUrl !== state.spotify.lastCoverUrl) {
+                state.spotify.lastCoverUrl = coverUrl;
+                state.track.coverUri = coverUrl;
+                applyAlbumArtwork(coverUrl, null);
+              }
+
+              fetchTrackTelemetry(title, primaryArtistName, trackKey);
+              if (primaryArtistId) {
+                this.resolveArtistGenres(primaryArtistId).then(genres => {
+                  if (state.spotify.lastTrackKey === trackKey) {
+                    state.track.genres = genres;
+                    recomputeTargetSonicVector();
+                  }
+                });
+              }
+            }
+
+            if (data.context && data.context.uri) {
+              this.resolveContextLabel(data.context).then(ctxLabel => {
+                state.track.context = ctxLabel;
+                updateTrackMetaDOM();
+              });
+            } else if (item.album && item.album.name) {
+              state.track.context = item.album.name;
+            }
+
+            updateTrackMetaDOM();
+
+            if (!data.is_playing) {
+              await this.checkAutoFollowOtherAccounts();
+            }
+          } catch (e) {}
+        },
+
+        async checkAutoFollowOtherAccounts() {
+          if (!state.spotify.autoFollow || state.spotify.accounts.length < 2) return;
+          const now = Date.now();
+          if (now < state.spotify.manualHoldUntilMs) return;
+          if (now - state.spotify.lastAutoFollowCheckMs < 11000) return;
+          state.spotify.lastAutoFollowCheckMs = now;
+
+          for (const acc of state.spotify.accounts) {
+            if (acc.id === state.spotify.activeAccountId) continue;
+            try {
+              const res = await this.apiFetch('/me/player', {}, acc);
+              if (res && res.status === 200) {
+                const d = await res.json();
+                if (d && d.is_playing && d.item) {
+                  await this.switchAccount(acc.id, true);
+                  return;
+                }
+              }
+            } catch (e) {}
+          }
+        },
+
+        async switchAccount(accountId, fromAutoFollow = false) {
+          const target = state.spotify.accounts.find(a => a.id === accountId);
+          if (!target) return;
+          state.spotify.activeAccountId = target.id;
+          if (!fromAutoFollow) {
+            state.spotify.manualHoldUntilMs = Date.now() + 25000;
+          }
+          state.spotify.lastTrackKey = '';
+          this.syncActivePointers();
+          await this.persistAccounts();
+          showToast(fromAutoFollow ? `Auto-Switched → ${target.displayName}` : `Account: ${target.displayName}`);
+          await this.pollCurrentlyPlaying();
+        },
+
+        cycleAccount() {
+          if (state.spotify.accounts.length < 2) return;
+          const idx = state.spotify.accounts.findIndex(a => a.id === state.spotify.activeAccountId);
+          const next = state.spotify.accounts[(idx + 1) % state.spotify.accounts.length];
+          if (next) this.switchAccount(next.id, false);
+        },
+
+        async removeAccount(accountId) {
+          state.spotify.accounts = state.spotify.accounts.filter(a => a.id !== accountId);
+          if (state.spotify.activeAccountId === accountId) {
+            state.spotify.activeAccountId = state.spotify.accounts[0] ? state.spotify.accounts[0].id : '';
+          }
+          this.syncActivePointers();
+          await this.persistAccounts();
+          if (!state.spotify.accounts.length) {
+            loadDemoTrack(0);
+          } else {
+            this.pollCurrentlyPlaying();
+          }
+        },
+
+        async resumeIfPausedByMic() {
+          if (!state.spotify.connected) return;
+          try {
+            await this.apiFetch('/me/player/play', { method: 'PUT' });
+            state.isPlaying = true;
+            updateTrackMetaDOM();
+          } catch (e) {}
+        },
+
+        async sendTransport(action) {
+          if (!state.spotify.connected) {
+            if (action === 'toggle') {
+              state.isPlaying = !state.isPlaying;
+              updateTrackMetaDOM();
+            } else if (action === 'next') {
+              loadDemoTrack((state.crateIndex + 1) % DEMO_CRATE.length);
+            } else if (action === 'prev') {
+              loadDemoTrack((state.crateIndex - 1 + DEMO_CRATE.length) % DEMO_CRATE.length);
+            }
+            return;
+          }
+
+          try {
+            if (action === 'toggle') {
+              const endpoint = state.isPlaying ? '/me/player/pause' : '/me/player/play';
+              state.isPlaying = !state.isPlaying;
+              updateTrackMetaDOM();
+              await this.apiFetch(endpoint, { method: 'PUT' });
+            } else if (action === 'next') {
+              await this.apiFetch('/me/player/next', { method: 'POST' });
+              setTimeout(() => this.pollCurrentlyPlaying(), 380);
+            } else if (action === 'prev') {
+              await this.apiFetch('/me/player/previous', { method: 'POST' });
+              setTimeout(() => this.pollCurrentlyPlaying(), 380);
+            }
+          } catch (e) {}
+        },
+
+        async seekToFraction(frac) {
+          const clamped = clamp01(frac);
+          const targetSec = Math.round(clamped * state.track.durationSec);
+          state.track.progressSec = targetSec;
+          updateTrackMetaDOM();
+          if (state.spotify.connected) {
+            try {
+              await this.apiFetch(`/me/player/seek?position_ms=${targetSec * 1000}`, { method: 'PUT' });
+            } catch (e) {}
+          }
+        },
+
+        renderAccountsUI() {
+          const accounts = state.spotify.accounts;
+          const active = this.getActiveAccount();
+          const pip = document.getElementById('spotifyLivePip');
+          const heading = document.getElementById('spStatusHeading');
+          const sub = document.getElementById('spStatusSub');
+          const listEl = document.getElementById('spAccountsList');
+          const addWrap = document.getElementById('spAddAccountWrap');
+          const autoBtn = document.getElementById('btnToggleAutoFollow');
+          const devDetails = document.getElementById('spDevDetails');
+          const cyclePill = document.getElementById('btnCycleAccount');
+          const dockBadge = document.getElementById('dockAccountBadge');
+          const dockName = document.getElementById('dockAccountName');
+          const vinylTag = document.getElementById('vinylAccountTag');
+
+          if (pip) pip.classList.toggle('hidden', !accounts.length);
+
+          if (heading && sub) {
+            if (active) {
+              heading.textContent = `Active: ${active.displayName}`;
+              sub.textContent = accounts.length > 1
+                ? `${accounts.length} household accounts saved`
+                : 'Live Spotify Connect linked';
+            } else {
+              heading.textContent = 'Spotify Accounts';
+              sub.textContent = 'Link once for permanent household playback sync';
+            }
+          }
+
+          if (autoBtn) {
+            autoBtn.classList.toggle('hidden', accounts.length < 2);
+            autoBtn.textContent = state.spotify.autoFollow ? 'Auto-Follow: On' : 'Auto-Follow: Off';
+            autoBtn.className = state.spotify.autoFollow
+              ? 'px-2.5 py-1.5 rounded-lg bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-[11px] font-bold whitespace-nowrap'
+              : 'px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/15 text-white/60 text-[11px] font-semibold whitespace-nowrap';
+          }
+
+          if (addWrap) addWrap.classList.toggle('hidden', accounts.length === 0);
+          if (devDetails && accounts.length > 0 && devDetails.hasAttribute('open') && !devDetails.dataset.userToggled) {
+            devDetails.removeAttribute('open');
+          }
+
+          if (listEl) {
+            listEl.classList.toggle('hidden', accounts.length === 0);
+            listEl.innerHTML = '';
+            accounts.forEach(acc => {
+              const isAct = active && acc.id === active.id;
+              const initial = (acc.displayName || 'S').trim().charAt(0).toUpperCase();
+              const row = document.createElement('div');
+              row.className = isAct
+                ? 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-skyCyan/15 border border-skyCyan/45'
+                : 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/35 border border-white/[0.08]';
+
+              const selectBtn = document.createElement('button');
+              selectBtn.type = 'button';
+              selectBtn.className = 'flex-1 flex items-center gap-2.5 text-left min-w-0';
+              selectBtn.innerHTML = `
+                <span class="w-7 h-7 rounded-full ${isAct ? 'bg-skyCyan text-obsidian' : 'bg-white/10 text-white/80'} font-extrabold text-xs flex items-center justify-center shrink-0">${initial}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-white truncate">${acc.displayName}</span>
+                  <span class="block text-[10.5px] ${isAct ? 'text-skyCyan' : 'text-white/45'} font-medium">${isAct ? 'Showing on wall' : 'Tap to switch'}</span>
+                </span>
+              `;
+              selectBtn.addEventListener('click', () => this.switchAccount(acc.id, false));
+
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.title = 'Remove saved account';
+              delBtn.className = 'w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-neonCoral/25 text-white/55 hover:text-neonCoral flex items-center justify-center shrink-0 transition-all';
+              delBtn.innerHTML = '<i class="ph-bold ph-trash text-xs"></i>';
+              delBtn.addEventListener('click', () => this.removeAccount(acc.id));
+
+              row.appendChild(selectBtn);
+              row.appendChild(delBtn);
+              listEl.appendChild(row);
+            });
+          }
+
+          if (cyclePill && dockBadge && dockName) {
+            if (accounts.length >= 2 && active) {
+              cyclePill.classList.remove('hidden');
+              cyclePill.classList.add('flex');
+              dockBadge.textContent = (active.displayName || 'S').trim().charAt(0).toUpperCase();
+              dockName.textContent = active.displayName;
+            } else {
+              cyclePill.classList.add('hidden');
+              cyclePill.classList.remove('flex');
+            }
+          }
+
+          if (vinylTag) {
+            if (accounts.length >= 2 && active) {
+              vinylTag.textContent = active.displayName;
+              vinylTag.classList.remove('hidden');
+            } else {
+              vinylTag.classList.add('hidden');
+            }
+          }
+        }
+      };
+
+      // =========================================================
+      // 8. UI SYNCHRONIZATION, GESTURES & STUDIO CONTROLS
+      // =========================================================
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return m + ':' + (rem < 10 ? '0' : '') + rem;
+      }
+
+      function showToast(label) {
+        const toast = document.getElementById('modeToast');
+        const text = document.getElementById('modeToastText');
+        if (!toast || !text) return;
+        text.textContent = label;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 1850);
+      }
+
+      function updateTrackMetaDOM() {
+        const tr = state.track;
+        const pct = Math.min(100, Math.max(0, (tr.progressSec / Math.max(1, tr.durationSec)) * 100)).toFixed(2) + '%';
+
+        const setTxt = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setTxt('vinylContextText', tr.context || 'Spotify Stream');
+        setTxt('vinylTitleText', tr.title);
+        setTxt('vinylArtistText', tr.artist);
+
+        setTxt('vuContextText', tr.context || 'Spotify Stream');
+        setTxt('vuTitleText', tr.title);
+        setTxt('vuArtistText', tr.artist);
+
+        setTxt('flowTitleText', tr.title);
+        setTxt('flowArtistText', tr.artist);
+
+        ['vinylProgressFill', 'vuProgressFill', 'flowProgressFill'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.width = pct;
+        });
+
+        document.querySelectorAll('.js-time-current').forEach(el => {
+          el.textContent = formatTime(tr.progressSec);
+        });
+        document.querySelectorAll('.js-time-duration').forEach(el => {
+          el.textContent = formatTime(tr.durationSec);
+        });
+        document.querySelectorAll('.js-device-name').forEach(el => {
+          el.textContent = tr.device || 'STANMORE II • Lossless';
+        });
+        document.querySelectorAll('.js-eq-bars').forEach(el => {
+          el.classList.toggle('eq-paused', !state.isPlaying);
+        });
+
+        const unit = document.getElementById('vinylUnitWrapper');
+        if (unit) unit.classList.toggle('vinyl-unit-paused', !state.isPlaying);
+
+        const playIcon = document.getElementById('playPauseIcon');
+        if (playIcon) {
+          playIcon.className = state.isPlaying ? 'ph-fill ph-pause text-lg' : 'ph-fill ph-play text-lg ml-0.5';
+        }
+      }
+
+      function loadDemoTrack(index) {
+        const idx = ((index % DEMO_CRATE.length) + DEMO_CRATE.length) % DEMO_CRATE.length;
+        state.crateIndex = idx;
+        const item = DEMO_CRATE[idx];
+        state.track = { ...item };
+        state.sonic.hasExplicitPrior = true;
+        state.sonic.basePrior = { ...item.sonicVector };
+        recomputeTargetSonicVector();
+        applyAlbumArtwork(item.coverUri, item.fallbackPalette);
+        updateTrackMetaDOM();
+        renderCrateGrid();
+        AudioEngine.syncAudioPillUI();
+        if (state.cabinet.connected && state.cabinet.mode !== 'hwmic') {
+          setTimeout(() => CabinetLight.tick(performance.now(), true), 120);
+        }
+      }
+
+      function renderCrateGrid() {
+        const grid = document.getElementById('crateGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        DEMO_CRATE.forEach((item, idx) => {
+          const active = !state.spotify.connected && state.crateIndex === idx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'p-2 rounded-xl bg-amberGold/15 border border-amberGold/45 flex items-center gap-2.5 text-left transition-all'
+            : 'p-2 rounded-xl bg-black/35 hover:bg-white/[0.07] border border-white/[0.07] flex items-center gap-2.5 text-left transition-all';
+          btn.innerHTML = `
+            <img src="${item.coverUri}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/10" />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">${item.title}</p>
+              <p class="text-[10.5px] text-white/55 truncate">${item.artist}</p>
+            </div>
+          `;
+          btn.addEventListener('click', () => loadDemoTrack(idx));
+          grid.appendChild(btn);
+        });
+      }
+
+      function setMode(mode, announce = true) {
+        if (!MODE_LABELS[mode]) return;
+        state.mode = mode;
+        StorageVault.set('display_mode', mode);
+
+        const stageVinyl = document.getElementById('stageVinyl');
+        const stageVu = document.getElementById('stageVuBar');
+        const stageFlow = document.getElementById('stageFlowPlaque');
+
+        if (stageVinyl) stageVinyl.classList.toggle('stage-inactive', mode !== 'vinyl');
+        if (stageVu) stageVu.classList.toggle('stage-inactive', mode !== 'vu');
+        if (stageFlow) stageFlow.classList.toggle('stage-inactive', mode !== 'flow');
+
+        document.querySelectorAll('.mode-tab').forEach(tab => {
+          const isAct = tab.dataset.mode === mode;
+          tab.classList.toggle('mode-tab-active', isAct);
+          tab.classList.toggle('text-white/65', !isAct);
+        });
+
+        ctx.clearRect(0, 0, viewW, viewH);
+        if (announce) showToast(MODE_LABELS[mode]);
+      }
+
+      function cycleMode(dir = 1) {
+        const idx = state.modesOrder.indexOf(state.mode);
+        const next = state.modesOrder[(idx + dir + state.modesOrder.length) % state.modesOrder.length];
+        setMode(next, true);
+      }
+
+      function wakeDock(toggleIfAwake = false) {
+        const dock = document.getElementById('controlDock');
+        if (!dock) return;
+        const isHidden = dock.classList.contains('dock-hidden');
+        if (toggleIfAwake && !isHidden && !state.dockPinned) {
+          dock.classList.add('dock-hidden');
+          if (state.dockTimer) clearTimeout(state.dockTimer);
+          return;
+        }
+        dock.classList.remove('dock-hidden');
+        if (state.dockTimer) clearTimeout(state.dockTimer);
+        if (!state.dockPinned) {
+          state.dockTimer = setTimeout(() => {
+            const drawerOpen = !document.getElementById('drawerBackdrop').classList.contains('hidden');
+            if (!drawerOpen && !state.dockPinned) {
+              dock.classList.add('dock-hidden');
+            }
+          }, 4200);
+        }
+      }
+
+      function setDrawerOpen(open) {
+        const backdrop = document.getElementById('drawerBackdrop');
+        if (!backdrop) return;
+        backdrop.classList.toggle('hidden', !open);
+        wakeDock(false);
+      }
+
+      async function toggleWakeLock(forceEnable = null) {
+        const want = forceEnable !== null ? forceEnable : !state.wakeLock;
+        const btn = document.getElementById('btnToggleWake');
+        const txt = document.getElementById('wakeText');
+
+        if (!want) {
+          if (state.wakeLock) {
+            try { await state.wakeLock.release(); } catch (e) {}
+            state.wakeLock = null;
+          }
+        } else if ('wakeLock' in navigator) {
+          try {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            state.wakeLock.addEventListener('release', () => {
+              state.wakeLock = null;
+              syncWakeUI();
+            });
+          } catch (e) {}
+        }
+
+        function syncWakeUI() {
+          if (!btn || !txt) return;
+          const active = !!state.wakeLock;
+          txt.textContent = active ? 'Awake On' : 'Awake Off';
+          btn.className = active
+            ? 'h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5'
+            : 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/65 text-xs font-semibold flex items-center justify-center gap-1.5';
+        }
+        syncWakeUI();
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+        function fallbackCopy(val) {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+      }
+
+      function exportBakedHtml() {
+        const field = document.getElementById('clientIdField');
+        const cid = normalizeClientId((field && field.value) || state.spotify.clientId || HARDCODED_SPOTIFY_CLIENT_ID);
+        let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        html = html.replace(
+          /\/\* @CLIENT_ID_SLOT_START@ \*\/[\s\S]*?\/\* @CLIENT_ID_SLOT_END@ \*\//,
+          `/* @CLIENT_ID_SLOT_START@ */\n      const HARDCODED_SPOTIFY_CLIENT_ID = '${cid}';\n      /* @CLIENT_ID_SLOT_END@ */`
+        );
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Downloaded index.html');
+      }
+
+      function injectDynamicWebManifest() {
+        try {
+          const manifest = {
+            name: 'Stanmore Wall Visualizer',
+            short_name: 'Stanmore',
+            start_url: getRedirectUri(),
+            display: 'standalone',
+            orientation: 'landscape',
+            background_color: '#050507',
+            theme_color: '#050507'
+          };
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+          document.head.appendChild(link);
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // 9. MASTER 60FPS ANIMATION LOOP & EVENT BINDINGS
+      // =========================================================
+      let lastFrameMs = performance.now();
+
+      function renderFrame(nowMs) {
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+        lastFrameMs = nowMs;
+        const nowSec = nowMs / 1000;
+
+        AudioEngine.sampleFrame(nowMs, dt);
+        stepSonicAndPalette(dt, nowMs);
+
+        // 33⅓ RPM Vinyl Platter Rotation + Micro Sub-Bass Excursion
+        if (state.isPlaying) {
+          state.vinylAngle = (state.vinylAngle + dt * 200) % 360;
+        }
+        const rotor = document.getElementById('vinylRotor');
+        if (rotor) {
+          rotor.style.transform = `rotate(${state.vinylAngle.toFixed(2)}deg)`;
+        }
+        const bassShell = document.getElementById('vinylBassScale');
+        if (bassShell) {
+          const sScale = 1 + state.bass * 0.022;
+          bassShell.style.transform = `translateY(-50%) scale(${sScale.toFixed(4)})`;
+        }
+
+        // Advance progress timer smoothly between Spotify polls
+        if (state.isPlaying && nowMs - state.lastSecondTick >= 1000) {
+          const elapsed = Math.floor((nowMs - state.lastSecondTick) / 1000);
+          state.lastSecondTick += elapsed * 1000;
+          if (state.track.progressSec < state.track.durationSec) {
+            state.track.progressSec = Math.min(state.track.durationSec, state.track.progressSec + elapsed);
+          } else if (!state.spotify.connected) {
+            state.track.progressSec = 0;
+          }
+          updateTrackMetaDOM();
+        }
+
+        if (state.mode === 'vinyl') {
+          drawVinylAura(nowSec);
+        } else if (state.mode === 'vu') {
+          drawLoungeVu(nowSec);
+        } else {
+          drawFlowCanvas(nowSec);
+        }
+
+        CabinetLight.tick(nowMs, false);
+        requestAnimationFrame(renderFrame);
+      }
+
+      function initUI() {
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const redirectField = document.getElementById('redirectUriField');
+        if (redirectField) redirectField.value = getRedirectUri();
+
+        // Mode switcher pills
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMode(btn.dataset.mode, true);
+            wakeDock(false);
+          });
+        });
+
+        // Transport controls
+        document.getElementById('btnPrev').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SpotifyEngine.sendTransport('prev');
+          wakeDock(false);
+        });
+        document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SpotifyEngine.sendTransport('toggle');
+          wakeDock(false);
+        });
+        document.getElementById('btnNext').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SpotifyEngine.sendTransport('next');
+          wakeDock(false);
+        });
+
+        // Audio source & account switcher pills
+        document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          AudioEngine.toggleAudioSource();
+          wakeDock(false);
+        });
+        document.getElementById('btnCycleAccount').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SpotifyEngine.cycleAccount();
+          wakeDock(false);
+        });
+
+        // Drawer open/close & cache refresh
+        document.getElementById('btnOpenDrawer').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setDrawerOpen(true);
+        });
+        document.getElementById('btnCloseDrawer').addEventListener('click', () => setDrawerOpen(false));
+        document.getElementById('drawerBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'drawerBackdrop') setDrawerOpen(false);
+        });
+        document.getElementById('btnReloadApp').addEventListener('click', () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', String(Date.now()));
+          window.location.replace(url.toString());
+        });
+
+        // Fullscreen toggle
+        document.getElementById('btnFullscreen').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const docEl = document.documentElement;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+            else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          }
+          wakeDock(false);
+        });
+
+        document.getElementById('btnCloseNotice').addEventListener('click', hideNotice);
+
+        // Scrubber seek bars across all 3 modes
+        document.querySelectorAll('[data-scrubber="true"]').forEach(bar => {
+          bar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const rect = bar.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const frac = (e.clientX - rect.left) / rect.width;
+            SpotifyEngine.seekToFraction(frac);
+          });
+        });
+
+        // Spotify setup & multi-account actions
+        const devDetails = document.getElementById('spDevDetails');
+        if (devDetails) {
+          devDetails.addEventListener('toggle', () => { devDetails.dataset.userToggled = '1'; });
+        }
+
+        document.getElementById('btnCopyUri').addEventListener('click', () => {
+          copyTextSafe(getRedirectUri());
+          showToast('Copied Redirect URI');
+        });
+        document.getElementById('clientIdField').addEventListener('change', (e) => {
+          const cid = normalizeClientId(e.target.value);
+          if (cid) {
+            e.target.value = cid;
+            state.spotify.clientId = cid;
+            StorageVault.set('sp_client_id', cid);
+          }
+        });
+        document.getElementById('btnConnectSpotify').addEventListener('click', () => SpotifyEngine.startPkceLogin(false));
+        document.getElementById('btnAddSpotifyAccount').addEventListener('click', () => SpotifyEngine.startPkceLogin(true));
+        document.getElementById('btnToggleAutoFollow').addEventListener('click', async () => {
+          state.spotify.autoFollow = !state.spotify.autoFollow;
+          SpotifyEngine.renderAccountsUI();
+          await SpotifyEngine.persistAccounts();
+          showToast(state.spotify.autoFollow ? 'Auto-Follow Enabled' : 'Auto-Follow Paused');
+        });
+        document.getElementById('btnExportBakedHtml').addEventListener('click', exportBakedHtml);
+
+        // 5D Sonic Matrix Variance & Room Mic Calibration Sliders
+        const matrixRange = document.getElementById('matrixDepthRange');
+        matrixRange.addEventListener('input', () => {
+          const v = parseFloat(matrixRange.value) || 1.15;
+          state.matrixDepth = v;
+          document.getElementById('matrixDepthReadout').textContent = v.toFixed(2) + 'x';
+          StorageVault.set('matrix_depth', v.toFixed(2));
+        });
+
+        const gainRange = document.getElementById('gainRange');
+        gainRange.addEventListener('input', () => {
+          const v = parseFloat(gainRange.value) || 1.25;
+          state.gain = v;
+          document.getElementById('gainReadout').textContent = v.toFixed(2) + 'x';
+          StorageVault.set('mic_gain', v.toFixed(2));
+        });
+
+        const gateRange = document.getElementById('gateRange');
+        gateRange.addEventListener('input', () => {
+          const pct = parseInt(gateRange.value, 10) || 0;
+          state.noiseGate = pct / 100;
+          document.getElementById('gateReadout').textContent = pct + '%';
+          StorageVault.set('mic_gate', String(pct));
+        });
+
         // Lotus Lantern / BLEDDM 9A Cabinet Light Controls
         document.getElementById('btnPairCabinetLight').addEventListener('click', () => CabinetLight.launchPicker(false));
         document.getElementById('btnScanAllCabinetLight').addEventListener('click', () => CabinetLight.launchPicker(true));
@@ -1666,7 +4095,108 @@
             CabinetLight.tick(performance.now(), true);
           }
         });
-// ... existing code ... -->
+
+        document.getElementById('btnCycleProtoFmt').addEventListener('click', () => {
+          const idx = PROTO_FMTS.indexOf(state.cabinet.protoFmt);
+          state.cabinet.protoFmt = PROTO_FMTS[(idx + 1) % PROTO_FMTS.length];
+          state.cabinet.lastR = -1;
+          StorageVault.set('ble_proto_fmt', state.cabinet.protoFmt);
+          CabinetLight.syncUI();
+          CabinetLight.setLog(`Packet framing set to ${state.cabinet.protoFmt.toUpperCase()}.`, 'info');
+          if (state.cabinet.connected && state.cabinet.mode !== 'hwmic') {
+            CabinetLight.tick(performance.now(), true);
+          }
+        });
+
+        // Footer quick toggles
+        document.getElementById('btnToggleWake').addEventListener('click', () => toggleWakeLock(null));
+        document.getElementById('btnToggleTestTone').addEventListener('click', () => {
+          state.simAudible = !state.simAudible;
+          if (state.simAudible) AudioEngine.ensureContext();
+          const icon = document.getElementById('testToneIcon');
+          const txt = document.getElementById('testToneText');
+          const btn = document.getElementById('btnToggleTestTone');
+          if (icon) icon.className = state.simAudible ? 'ph-bold ph-speaker-high text-sm' : 'ph-bold ph-speaker-slash text-sm';
+          if (txt) txt.textContent = state.simAudible ? 'Sim Pulse' : 'Sim Muted';
+          if (btn) {
+            btn.className = state.simAudible
+              ? 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5'
+              : 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
+          }
+        });
+
+        document.getElementById('btnTogglePinDock').addEventListener('click', () => {
+          state.dockPinned = !state.dockPinned;
+          StorageVault.set('dock_pinned', state.dockPinned ? '1' : '0');
+          syncPinDockUI();
+          wakeDock(false);
+        });
+
+        // Background tap wakes/hides dock; horizontal swipe flips modes; arrow keys supported
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchFromInteractive = false;
+
+        document.addEventListener('touchstart', (e) => {
+          if (!e.touches || !e.touches.length) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchFromInteractive = !!e.target.closest('button, input, a, aside, [data-scrubber="true"], #controlDock');
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+          if (touchFromInteractive || !e.changedTouches || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            cycleMode(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+
+        document.body.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, details, aside, [data-scrubber="true"], #controlDock, #noticeBanner')) return;
+          wakeDock(true);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+          if (e.key === 'ArrowRight') cycleMode(1);
+          else if (e.key === 'ArrowLeft') cycleMode(-1);
+          else if (e.key === ' ') {
+            e.preventDefault();
+            SpotifyEngine.sendTransport('toggle');
+          }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            toggleWakeLock(true);
+            if (state.spotify.connected) SpotifyEngine.pollCurrentlyPlaying();
+          }
+        });
+      }
+
+      function syncPinDockUI() {
+        const txt = document.getElementById('pinDockText');
+        const btn = document.getElementById('btnTogglePinDock');
+        if (txt) txt.textContent = state.dockPinned ? 'Dock Pinned' : 'Auto-Hide';
+        if (btn) {
+          btn.className = state.dockPinned
+            ? 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5'
+            : 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
+        }
+      }
+
+      async function boot() {
+        injectDynamicWebManifest();
+        initUI();
+
+        const [
+          savedMode,
+          savedGain,
+          savedGate,
+          savedDepth,
+          savedPinned,
           savedBleMode,
           savedBleBri,
           savedPinOrder,
@@ -1694,7 +4224,27 @@
           StorageVault.get('sp_auto_follow', '1'),
           StorageVault.get('sp_refresh_token', '')
         ]);
-// ... existing code ... -->
+
+        // Hydrate audio & matrix tuning
+        const gain = Math.min(2.6, Math.max(0.45, parseFloat(savedGain) || 1.25));
+        state.gain = gain;
+        document.getElementById('gainRange').value = gain.toFixed(2);
+        document.getElementById('gainReadout').textContent = gain.toFixed(2) + 'x';
+
+        const gatePct = Math.min(28, Math.max(0, parseInt(savedGate, 10) || 8));
+        state.noiseGate = gatePct / 100;
+        document.getElementById('gateRange').value = String(gatePct);
+        document.getElementById('gateReadout').textContent = gatePct + '%';
+
+        const depth = Math.min(1.8, Math.max(0.4, parseFloat(savedDepth) || 1.15));
+        state.matrixDepth = depth;
+        document.getElementById('matrixDepthRange').value = depth.toFixed(2);
+        document.getElementById('matrixDepthReadout').textContent = depth.toFixed(2) + 'x';
+
+        state.dockPinned = savedPinned === '1';
+        syncPinDockUI();
+
+        // Hydrate BLEDDM 9A cabinet light settings
         if (['aura', 'pulse', 'hwmic'].includes(savedBleMode)) state.cabinet.mode = savedBleMode;
         const bleBri = Math.min(100, Math.max(10, parseInt(savedBleBri, 10) || 80));
         state.cabinet.brightness = bleBri;
@@ -1704,4 +4254,59 @@
         const parsedEq = parseInt(savedMicEq, 10);
         if (!Number.isNaN(parsedEq) && parsedEq >= 0 && parsedEq <= 3) state.cabinet.micEq = parsedEq;
         if (PROTO_FMTS.includes(savedProtoFmt)) state.cabinet.protoFmt = savedProtoFmt;
-// ... existing code ... -->
+        CabinetLight.syncUI();
+
+        // Hydrate Spotify Client ID & Multi-Account Vault (including seamless legacy single-token migration)
+        const cid = normalizeClientId(savedClientId || HARDCODED_SPOTIFY_CLIENT_ID);
+        state.spotify.clientId = cid;
+        const cidInput = document.getElementById('clientIdField');
+        if (cidInput && cid) cidInput.value = cid;
+
+        state.spotify.autoFollow = savedAutoFollow !== '0';
+        let parsedAccounts = [];
+        if (savedAccountsJson) {
+          try {
+            const arr = JSON.parse(savedAccountsJson);
+            if (Array.isArray(arr)) parsedAccounts = arr.filter(a => a && a.refreshToken);
+          } catch (e) {}
+        }
+        if (!parsedAccounts.length && legacyRefresh) {
+          parsedAccounts = [{
+            id: 'primary_migrated',
+            displayName: 'Spotify Account',
+            accessToken: '',
+            refreshToken: legacyRefresh,
+            expiresAt: 0
+          }];
+        }
+        state.spotify.accounts = parsedAccounts;
+        state.spotify.activeAccountId = savedActiveId || (parsedAccounts[0] ? parsedAccounts[0].id : '');
+
+        loadDemoTrack(0);
+        setMode(MODE_LABELS[savedMode] ? savedMode : 'vinyl', false);
+        wakeDock(false);
+
+        await SpotifyEngine.handleOAuthCallbackIfPresent();
+        SpotifyEngine.syncActivePointers();
+
+        if (state.spotify.connected) {
+          SpotifyEngine.pollCurrentlyPlaying();
+        }
+        state.spotify.pollTimer = setInterval(() => {
+          if (state.spotify.connected) SpotifyEngine.pollCurrentlyPlaying();
+        }, 3200);
+
+        toggleWakeLock(true);
+        lastFrameMs = performance.now();
+        requestAnimationFrame(renderFrame);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
