@@ -45,15 +45,50 @@
       --p-rgb: 255, 59, 92;     /* Primary reactive accent */
       --s-rgb: 255, 184, 77;    /* Secondary warm gold accent */
       --a-rgb: 242, 237, 228;   /* Highlight / porcelain accent */
-      --sleeve-size: clamp(190px, min(32vw, 33vh), 315px);
-      --vu-art-size: clamp(144px, min(18vw, 22vh), 208px);
+      --sleeve-size: clamp(220px, min(40vw, 43vh), 450px);
+      --vu-art-size: clamp(152px, min(20vw, 23vh), 232px);
     }
 
     @media (max-width: 767px) {
       :root {
-        --sleeve-size: clamp(175px, min(48vw, 28vh), 255px);
-        --vu-art-size: clamp(112px, min(26vw, 17vh), 152px);
+        --sleeve-size: clamp(190px, min(56vw, 33vh), 285px);
+        --vu-art-size: clamp(118px, min(28vw, 18vh), 160px);
       }
+    }
+
+    /* Ten-Foot Across-the-Room Wall Poster Typography */
+    .vinyl-stage-gap {
+      gap: clamp(1.75rem, 4.4vh, 3.35rem);
+    }
+    .vinyl-eyebrow-text {
+      font-size: clamp(0.8rem, min(1.35vw, 1.8vh), 1.12rem);
+    }
+    .vinyl-hero-title {
+      font-size: clamp(2.25rem, min(5.3vw, 6.8vh), 4.55rem);
+      text-shadow: 0 6px 32px rgba(0, 0, 0, 0.78);
+    }
+    .vinyl-hero-artist {
+      font-size: clamp(1.22rem, min(2.6vw, 3.4vh), 2.25rem);
+    }
+    .vinyl-time-text {
+      font-size: clamp(0.8rem, min(1.2vw, 1.65vh), 1.02rem);
+    }
+    /* Tactile Across-the-Room Scrubber */
+    .scrubber-group {
+      padding: 9px 0;
+      cursor: pointer;
+    }
+    .scrubber-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.17);
+      border-radius: 999px;
+      overflow: hidden;
+      transition: height 0.2s ease, background 0.2s ease;
+    }
+    .scrubber-group:hover .scrubber-track,
+    .scrubber-group:active .scrubber-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.26);
     }
 
     * {
@@ -220,24 +255,6 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.15);
     }
 
-    /* Tactile Hairline Scrubber */
-    .scrubber-group {
-      padding: 8px 0;
-      cursor: pointer;
-    }
-    .scrubber-track {
-      height: 3px;
-      background: rgba(255, 255, 255, 0.13);
-      border-radius: 999px;
-      overflow: hidden;
-      transition: height 0.2s ease, background 0.2s ease;
-    }
-    .scrubber-group:hover .scrubber-track,
-    .scrubber-group:active .scrubber-track {
-      height: 6px;
-      background: rgba(255, 255, 255, 0.2);
-    }
-
     /* Range Inputs in Studio Drawer */
     input[type="range"] {
       -webkit-appearance: none;
@@ -284,8 +301,8 @@
   <!-- ========================================================= -->
   <!-- MODE 1 STAGE: CENTERED GALLERY POSTER SLEEVE + 12" VINYL  -->
   <!-- ========================================================= -->
-  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-8 sm:px-14 pt-16 pb-10 pointer-events-none">
-    <div class="w-full max-w-xl flex flex-col items-center justify-center text-center gap-12 sm:gap-14">
+  <main id="stageVinyl" class="stage-transition fixed inset-0 z-10 flex items-center justify-center px-6 sm:px-12 pt-14 pb-8 pointer-events-none">
+    <div class="w-full max-w-5xl flex flex-col items-center justify-center text-center vinyl-stage-gap">
 
       <!-- Top Shrine: Centered Square Sleeve + Emerging 33⅓ RPM Micro-Groove Vinyl -->
       <div id="vinylUnitWrapper" class="vinyl-assembly">
@@ -323,47 +340,48 @@
 
       </div>
 
-      <!-- Bottom Stack: Symmetrical Gallery Typography & Scrubber (Matches Canvas Layout on iPad) -->
-      <div class="relative z-30 w-full max-w-md flex flex-col items-center text-center pointer-events-auto">
+      <!-- Bottom Stack: Ten-Foot Across-the-Room Wall Typography & Scrubber -->
+      <div class="relative z-30 w-full max-w-4xl flex flex-col items-center text-center pointer-events-auto px-2">
         <!-- Context / Playlist Eyebrow -->
-        <div class="inline-flex items-center justify-center gap-2 mb-2.5 max-w-full">
-          <span id="vinylAccentDot" class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
-          <span id="vinylContextText" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/60 truncate">
+        <div class="inline-flex items-center justify-center gap-2.5 mb-2 max-w-full">
+          <span id="vinylAccentDot" class="w-2.5 h-2.5 rounded-full bg-amberGold shrink-0 shadow-[0_0_10px_rgba(255,184,77,0.65)]"></span>
+          <span id="vinylContextText" class="vinyl-eyebrow-text font-bold uppercase tracking-[0.18em] text-white/80 truncate">
             Yessica &amp; Andrew SUPER BLEND
           </span>
         </div>
 
-        <!-- Display Track Title -->
-        <h1 id="vinylTitleText" class="title-clamp font-display text-3xl sm:text-4xl xl:text-[2.65rem] font-bold tracking-[-0.02em] text-white mb-1.5 max-w-full">
+        <!-- Display Track Title (Scaled for 12–18ft Living Room Viewing) -->
+        <h1 id="vinylTitleText" class="title-clamp vinyl-hero-title font-display font-extrabold tracking-[-0.025em] text-white mb-1.5 max-w-full">
           Strange Mercy
         </h1>
 
         <!-- Artist -->
-        <p id="vinylArtistText" class="text-base sm:text-xl font-medium text-white/65 leading-normal truncate max-w-full mb-5">
+        <p id="vinylArtistText" class="vinyl-hero-artist font-semibold text-white/85 leading-snug truncate max-w-full mb-5">
           St. Vincent
         </p>
 
-        <!-- Tactile Hairline Scrubber -->
-        <div class="w-full mb-4">
+        <!-- Wide Across-the-Room Scrubber -->
+        <div class="w-full max-w-2xl mb-4">
           <div data-scrubber="true" class="scrubber-group w-full">
             <div class="scrubber-track w-full">
               <div id="vinylProgressFill" class="h-full rounded-full transition-[width] duration-300" style="width: 78%;"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between text-[11px] font-medium text-white/45 tabular-nums mt-0.5">
+          <div class="flex items-center justify-between vinyl-time-text font-semibold text-white/70 tabular-nums mt-1">
             <span class="js-time-current">3:28</span>
             <span class="js-time-duration">4:28</span>
           </div>
         </div>
 
-        <!-- Speaker Output Pill -->
-        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.045] border border-white/[0.09]">
-          <div class="js-eq-bars flex items-end gap-[2px] h-3.5">
-            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-1"></span>
-            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-2"></span>
-            <span class="w-[2.5px] rounded-full bg-amberGold eq-bar-3"></span>
+        <!-- Speaker & Active Account Pill -->
+        <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.055] border border-white/[0.12]">
+          <div class="js-eq-bars flex items-end gap-[2.5px] h-4">
+            <span class="w-[3px] rounded-full bg-amberGold eq-bar-1"></span>
+            <span class="w-[3px] rounded-full bg-amberGold eq-bar-2"></span>
+            <span class="w-[3px] rounded-full bg-amberGold eq-bar-3"></span>
           </div>
-          <span class="js-device-name text-xs font-semibold tracking-wide text-white/80">STANMORE II • Lossless</span>
+          <span class="js-device-name text-xs sm:text-sm md:text-[15px] font-semibold tracking-wide text-white/90">STANMORE II • Lossless</span>
+          <span id="vinylAccountTag" class="hidden text-xs sm:text-sm font-bold text-skyCyan pl-1 border-l border-white/15"></span>
         </div>
       </div>
 
@@ -383,32 +401,32 @@
     </div>
 
     <!-- Editorial Now-Playing Console Strip Below the 3-Bay VU Bridge -->
-    <div id="vuMetaDeck" class="pointer-events-auto mt-4 w-full max-w-lg flex flex-col items-center text-center px-3">
+    <div id="vuMetaDeck" class="pointer-events-auto mt-4 w-full max-w-2xl flex flex-col items-center text-center px-3">
       <div class="inline-flex items-center gap-2 mb-1 max-w-full">
-        <span class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
-        <p id="vuContextText" class="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-amberGold/90 truncate">
+        <span class="w-2 h-2 rounded-full bg-amberGold shrink-0"></span>
+        <p id="vuContextText" class="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-amberGold/95 truncate">
           Yessica &amp; Andrew SUPER BLEND
         </p>
-        <span class="text-white/25 text-xs">•</span>
-        <span class="js-device-name text-[10.5px] sm:text-[11px] font-semibold text-white/60 truncate shrink-0">STANMORE II • Lossless</span>
+        <span class="text-white/30 text-xs">•</span>
+        <span class="js-device-name text-xs sm:text-sm font-semibold text-white/75 truncate shrink-0">STANMORE II • Lossless</span>
       </div>
 
-      <h2 id="vuTitleText" class="font-display text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-white leading-tight truncate max-w-full">
+      <h2 id="vuTitleText" class="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.02em] text-white leading-tight truncate max-w-full">
         Strange Mercy
       </h2>
-      <p id="vuArtistText" class="text-sm sm:text-base font-medium text-white/65 truncate max-w-full mt-0.5 mb-2.5">
+      <p id="vuArtistText" class="text-base sm:text-xl font-semibold text-white/80 truncate max-w-full mt-0.5 mb-2.5">
         St. Vincent
       </p>
 
       <!-- Console Scrubber + Timestamps -->
-      <div class="w-full max-w-sm flex items-center gap-3">
-        <span class="js-time-current text-[11px] font-medium text-white/45 tabular-nums w-8 text-right">3:28</span>
+      <div class="w-full max-w-lg flex items-center gap-3.5">
+        <span class="js-time-current text-xs sm:text-sm font-semibold text-white/70 tabular-nums w-10 text-right">3:28</span>
         <div data-scrubber="true" class="scrubber-group flex-1">
           <div class="scrubber-track w-full">
             <div id="vuProgressFill" class="h-full rounded-full transition-[width] duration-300" style="width: 78%;"></div>
           </div>
         </div>
-        <span class="js-time-duration text-[11px] font-medium text-white/45 tabular-nums w-8 text-left">4:28</span>
+        <span class="js-time-duration text-xs sm:text-sm font-semibold text-white/70 tabular-nums w-10 text-left">4:28</span>
       </div>
     </div>
   </section>
@@ -417,24 +435,24 @@
   <!-- MODE 3 STAGE: FLOW CANVAS MINIMALIST CORNER PLAQUE        -->
   <!-- ========================================================= -->
   <section id="stageFlowPlaque" class="stage-transition stage-inactive fixed left-6 bottom-6 z-10 pointer-events-none max-w-[calc(100vw-3rem)]">
-    <div class="glass-plaque pointer-events-auto rounded-2xl p-3.5 pr-5 flex items-center gap-3.5 relative overflow-hidden min-w-[280px] max-w-[390px]">
-      <img id="flowAlbumArt" alt="Album Cover" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 shadow-md" src="" />
+    <div class="glass-plaque pointer-events-auto rounded-2xl p-4 pr-6 flex items-center gap-4 relative overflow-hidden min-w-[300px] max-w-[470px]">
+      <img id="flowAlbumArt" alt="Album Cover" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-white/15 shadow-md" src="" />
 
       <div class="flex-1 min-w-0">
-        <h2 id="flowTitleText" class="font-display text-base sm:text-lg font-bold text-white leading-snug truncate">
+        <h2 id="flowTitleText" class="font-display text-lg sm:text-2xl font-bold text-white leading-snug truncate">
           Strange Mercy
         </h2>
-        <p id="flowArtistText" class="text-xs sm:text-sm font-medium text-white/65 truncate mb-1">
+        <p id="flowArtistText" class="text-sm sm:text-base font-semibold text-white/80 truncate mb-1.5">
           St. Vincent
         </p>
-        <div class="flex items-center gap-2 text-[11px] text-white/50 font-medium">
-          <span class="w-1.5 h-1.5 rounded-full bg-amberGold shrink-0"></span>
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-white/65 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-amberGold shrink-0"></span>
           <span class="js-device-name truncate">STANMORE II • Lossless</span>
         </div>
       </div>
 
-      <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2 flex items-end cursor-pointer">
-        <div class="w-full h-[2.5px] bg-white/10">
+      <div data-scrubber="true" class="absolute inset-x-0 bottom-0 h-2.5 flex items-end cursor-pointer">
+        <div class="w-full h-[3.5px] bg-white/15">
           <div id="flowProgressFill" class="h-full transition-[width] duration-300" style="width: 78%;"></div>
         </div>
       </div>
@@ -500,48 +518,58 @@
         <span id="audioToggleLabel" class="text-white/90">Sim Audio</span>
       </button>
 
+      <!-- One-Tap Household Spotify Account Switcher Pill (Visible when 2+ Accounts Saved) -->
+      <button id="btnCycleAccount" type="button" title="Switch Spotify Account"
+        class="hidden min-h-[42px] pl-2 pr-3.5 rounded-full bg-skyCyan/15 hover:bg-skyCyan/25 border border-skyCyan/40 text-xs font-bold text-white items-center gap-2 transition-all whitespace-nowrap">
+        <span id="dockAccountBadge" class="w-6 h-6 rounded-full bg-skyCyan text-obsidian font-extrabold text-[11px] flex items-center justify-center uppercase">A</span>
+        <span id="dockAccountName" class="max-w-[92px] truncate">Account</span>
+      </button>
+
       <!-- Studio Setup & Tuning Drawer Trigger -->
       <button id="btnOpenDrawer" type="button" title="Spotify & Audio Tuning"
-        class="relative w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all">
+        class="relative w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 flex items-center justify-center text-white/85 hover:text-white transition-all">
         <i class="ph-bold ph-sliders-horizontal text-lg"></i>
         <span id="spotifyLivePip" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-skyCyan shadow-[0_0_8px_#38BDF8]"></span>
       </button>
 
       <!-- Fullscreen Toggle -->
-      <button id="btnFullscreen" type="button" title="Fullscreen"
-        class="hidden md:flex w-11 h-11 rounded-full hover:bg-white/10 active:scale-95 items-center justify-center text-white/75 hover:text-white transition-all">
+      <button id="btnFullscreen" type="button" title="Toggle Fullscreen"
+        class="w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 flex items-center justify-center text-white/80 hover:text-white transition-all">
         <i id="fullscreenIcon" class="ph-bold ph-corners-out text-lg"></i>
       </button>
 
     </div>
   </header>
 
-  <!-- Non-Blocking Notice Toast -->
-  <div id="noticeBanner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md glass-plaque rounded-2xl p-4 border border-amberGold/40 shadow-2xl">
-    <div class="flex items-start gap-3">
+  <!-- ========================================================= -->
+  <!-- NON-BLOCKING STATUS / DIAGNOSTIC BANNER                   -->
+  <!-- ========================================================= -->
+  <div id="noticeBanner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md">
+    <div class="glass-dock rounded-2xl p-4 flex items-start gap-3 border border-amberGold/35">
       <i class="ph-fill ph-info text-xl text-amberGold shrink-0 mt-0.5"></i>
-      <div class="flex-1 text-xs leading-relaxed">
-        <p id="noticeTitle" class="font-bold text-white text-sm mb-0.5">Notice</p>
-        <p id="noticeBody" class="text-white/70"></p>
+      <div class="flex-1 min-w-0">
+        <p id="noticeTitle" class="text-xs font-bold uppercase tracking-wider text-amberGold mb-1">Notice</p>
+        <p id="noticeBody" class="text-xs text-white/80 leading-relaxed"></p>
       </div>
-      <button id="btnCloseNotice" type="button" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white">
-        <i class="ph-bold ph-x"></i>
+      <button id="btnCloseNotice" type="button"
+        class="w-8 h-8 rounded-full bg-white/[0.07] hover:bg-white/15 flex items-center justify-center text-white/75 shrink-0">
+        <i class="ph-bold ph-x text-sm"></i>
       </button>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- SLIDE-OVER STUDIO SETUP & TUNING DRAWER                   -->
+  <!-- STUDIO DRAWER: MULTI-ACCOUNT SPOTIFY, MATRIX & BLE SYNC   -->
   <!-- ========================================================= -->
-  <div id="drawerBackdrop" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs transition-opacity">
-    <aside id="studioDrawer" class="glass-drawer ml-auto w-full max-w-md h-full p-6 flex flex-col justify-between overflow-y-auto">
+  <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex justify-end">
+    <aside class="glass-drawer w-full max-w-md h-full p-6 flex flex-col justify-between overflow-hidden">
 
-      <div class="space-y-6">
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4">
         <!-- Drawer Header -->
-        <div class="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+        <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
           <div>
-            <h2 class="font-display text-lg font-bold text-white">Studio Setup &amp; Tuning</h2>
-            <p class="text-xs text-white/50">One-time Spotify link &amp; Marshall room calibration</p>
+            <h2 class="font-display text-lg font-bold text-white tracking-tight">Wall Display Studio</h2>
+            <p class="text-xs text-white/50">Accounts • 5D Sonic Matrix • Cabinet BLE</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnReloadApp" type="button" title="Pull latest GitHub Pages update"
@@ -556,59 +584,82 @@
           </div>
         </div>
 
-        <!-- SECTION 1: SPOTIFY ONE-TIME PERSISTENT LINK -->
-        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-4">
+        <!-- SECTION 1: MULTI-ACCOUNT SPOTIFY VAULT & SWITCHER -->
+        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <i class="ph-fill ph-spotify-logo text-2xl text-skyCyan"></i>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i class="ph-fill ph-spotify-logo text-2xl text-skyCyan shrink-0"></i>
+              <div class="min-w-0">
+                <p id="spStatusHeading" class="text-sm font-bold text-white truncate">Spotify Accounts</p>
+                <p id="spStatusSub" class="text-[11px] text-white/55 truncate">Save &amp; switch household accounts</p>
+              </div>
+            </div>
+            <button id="btnToggleAutoFollow" type="button" title="Auto-switch to whichever saved account is actively playing"
+              class="hidden px-2.5 py-1.5 rounded-lg bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-[11px] font-bold whitespace-nowrap">
+              Auto-Follow: On
+            </button>
+          </div>
+
+          <!-- Saved Household Spotify Profiles -->
+          <div id="spAccountsList" class="hidden space-y-2 pt-0.5"></div>
+
+          <!-- Add Additional Household Spotify Account (Forces Account Picker via show_dialog=true) -->
+          <div id="spAddAccountWrap" class="hidden space-y-1.5">
+            <button id="btnAddSpotifyAccount" type="button"
+              class="w-full h-10 rounded-xl bg-skyCyan/15 hover:bg-skyCyan/25 border border-skyCyan/40 text-skyCyan font-bold text-xs tracking-wide flex items-center justify-center gap-2 transition-all">
+              <i class="ph-bold ph-user-plus text-sm"></i>
+              <span>+ Add Another Spotify Account</span>
+            </button>
+            <p class="text-[10.5px] text-white/45 leading-snug px-0.5">
+              Note: Add each household Spotify email once in <span class="text-white/70 font-semibold">Spotify Dev Dashboard → Settings → User Management</span>.
+            </p>
+          </div>
+
+          <!-- Initial Setup / Collapsible Developer Config & Export -->
+          <details id="spDevDetails" open class="group pt-1">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/50 hover:text-white/80 py-1">
+              <span>Developer Credentials &amp; HTML Export</span>
+              <i class="ph-bold ph-caret-down text-xs transition-transform group-open:rotate-180"></i>
+            </summary>
+
+            <div id="spSetupFields" class="space-y-3 pt-2.5">
               <div>
-                <p id="spStatusHeading" class="text-sm font-bold text-white">Spotify Not Linked Yet</p>
-                <p id="spStatusSub" class="text-[11px] text-white/55">Link once — auto-renews token forever on this iPad</p>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
+                  1. Redirect URI (Add once in Spotify Dev Dashboard)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="redirectUriField" type="text" readonly
+                    class="flex-1 h-10 px-3 rounded-xl bg-black/50 border border-white/10 text-xs text-white/75 focus:outline-none" />
+                  <button id="btnCopyUri" type="button"
+                    class="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white shrink-0">
+                    Copy
+                  </button>
+                </div>
               </div>
-            </div>
-            <button id="btnDisconnectSpotify" type="button"
-              class="hidden px-3 py-1.5 rounded-lg bg-neonCoral/15 border border-neonCoral/40 text-neonCoral text-xs font-semibold">
-              Unlink
-            </button>
-          </div>
 
-          <div id="spSetupFields" class="space-y-3 pt-1">
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
-                1. Redirect URI (Add once in Spotify Dev Dashboard)
-              </label>
-              <div class="flex items-center gap-1.5">
-                <input id="redirectUriField" type="text" readonly
-                  class="flex-1 h-10 px-3 rounded-xl bg-black/50 border border-white/10 text-xs text-white/75 focus:outline-none" />
-                <button id="btnCopyUri" type="button"
-                  class="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white shrink-0">
-                  Copy
-                </button>
+              <div>
+                <label for="clientIdField" class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
+                  2. SpotDash / Spotify Client ID (Baked Into App)
+                </label>
+                <input id="clientIdField" type="text" spellcheck="false" autocomplete="off"
+                  value="d3c9fd2509e84e9194c240a736b716f2"
+                  placeholder="Paste your 32-character Client ID"
+                  class="w-full h-11 px-3.5 rounded-xl bg-black/55 border border-white/15 text-sm text-white placeholder-white/25 focus:border-skyCyan focus:outline-none" />
               </div>
+
+              <button id="btnConnectSpotify" type="button"
+                class="w-full h-11 rounded-xl bg-skyCyan text-obsidian font-bold text-xs tracking-wide uppercase flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(56,189,248,0.28)] active:scale-[0.99] transition-all">
+                <i class="ph-bold ph-link text-base"></i>
+                <span>Link Spotify Account</span>
+              </button>
+
+              <button id="btnExportBakedHtml" type="button"
+                class="w-full h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white/80 flex items-center justify-center gap-2 transition-all">
+                <i class="ph-bold ph-download-simple text-sm text-amberGold"></i>
+                <span>Download Ready-to-Host index.html</span>
+              </button>
             </div>
-
-            <div>
-              <label for="clientIdField" class="block text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
-                2. SpotDash / Spotify Client ID (Baked Into App)
-              </label>
-              <input id="clientIdField" type="text" spellcheck="false" autocomplete="off"
-                value="d3c9fd2509e84e9194c240a736b716f2"
-                placeholder="Paste your 32-character Client ID"
-                class="w-full h-11 px-3.5 rounded-xl bg-black/55 border border-white/15 text-sm text-white placeholder-white/25 focus:border-skyCyan focus:outline-none" />
-            </div>
-
-            <button id="btnConnectSpotify" type="button"
-              class="w-full h-11 rounded-xl bg-skyCyan text-obsidian font-bold text-xs tracking-wide uppercase flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(56,189,248,0.28)] active:scale-[0.99] transition-all">
-              <i class="ph-bold ph-link text-base"></i>
-              <span>Link Spotify Account</span>
-            </button>
-
-            <button id="btnExportBakedHtml" type="button"
-              class="w-full h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white/80 flex items-center justify-center gap-2 transition-all">
-              <i class="ph-bold ph-download-simple text-sm text-amberGold"></i>
-              <span>Download Ready-to-Host index.html</span>
-            </button>
-          </div>
+          </details>
         </div>
 
         <!-- SECTION 2: 5D SONIC VECTOR & VISUAL PHYSICS MATRIX -->
@@ -716,10 +767,22 @@
                 <p id="bleStatusSub" class="text-[11px] text-white/45 truncate">BLEDDM 9A • Lotus Lantern BLE</p>
               </div>
             </div>
-            <button id="btnPairCabinetLight" type="button"
-              class="h-9 px-3.5 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all">
-              Pair Light
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnPairCabinetLight" type="button"
+                class="h-9 px-3 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all">
+                Pair Light
+              </button>
+              <button id="btnScanAllCabinetLight" type="button" title="Unfiltered live BLE scan if iOS hides or renames BLEDDM 9A"
+                class="h-9 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white/90 font-semibold text-[11px] whitespace-nowrap active:scale-95 transition-all">
+                Scan All
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Step-by-Step BLE Handshake Diagnostic Bar -->
+          <div class="px-3 py-2 rounded-xl bg-black/45 border border-white/[0.07] text-[11px] text-white/70 font-medium flex items-start gap-2">
+            <i id="bleLogIcon" class="ph-bold ph-bluetooth text-skyCyan shrink-0 mt-0.5"></i>
+            <span id="bleLiveLog" class="leading-snug break-words">Ready • Close Lotus Lantern phone app first so BLEDDM 9A advertises.</span>
           </div>
 
           <div class="grid grid-cols-3 gap-1.5 pt-0.5">
@@ -746,11 +809,15 @@
           </div>
 
           <!-- Pin Order & Wire Format Helper for BLEDDM Strips -->
-          <div class="flex items-center justify-between pt-1 border-t border-white/[0.06] text-[11px]">
-            <span class="text-white/50 font-medium">Strip Channel Wiring</span>
-            <div class="flex items-center gap-1">
+          <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-white/[0.06] text-[11px]">
+            <span class="text-white/50 font-medium truncate">Wiring &amp; Cmd</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnCycleProtoFmt" type="button" title="Toggle BLEDDM 0x00 vs Standard 0x07 packet framing"
+                class="h-7 px-2 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-skyCyan font-semibold">
+                Fmt: Dual
+              </button>
               <button id="btnCyclePinOrder" type="button"
-                class="h-7 px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-white/85 font-semibold">
+                class="h-7 px-2 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-white/85 font-semibold">
                 Order: RGB
               </button>
               <button id="btnTestCabinetFlash" type="button"
@@ -1180,6 +1247,12 @@
           accessToken: '',
           refreshToken: '',
           expiresAt: 0,
+          accounts: [],
+          activeAccountId: '',
+          autoFollow: true,
+          activeIsPlaying: false,
+          lastAutoFollowCheckMs: 0,
+          manualHoldUntilMs: 0,
           pollTimer: null,
           lastCoverUrl: '',
           lastTrackKey: '',
@@ -1191,10 +1264,11 @@
 
         cabinet: {
           connected: false,
+          connecting: false,
           device: null,
           characteristic: null,
           encrypted: false,
-          isBleddm: true,
+          protoFmt: 'dual',
           pinOrder: 'RGB',
           testHoldUntil: 0,
           mode: 'aura',
@@ -1212,10 +1286,42 @@
       // =========================================================
       const BLEDOM_XOR_KEY = [0x3b, 0x9d, 0x81, 0x39, 0x9f, 0x2c, 0x22, 0x06, 0x81];
       const PIN_ORDERS = ['RGB', 'GRB', 'BRG', 'RBG', 'GBR', 'BGR'];
+      const PROTO_FMTS = ['dual', '07', '00'];
+
+      // Canonical lowercase 128-bit UUID strings ONLY (raw hex integers like 0xfff0 crash Bluefy's iOS UUID parser)
+      const BLE_SERVICE_UUIDS = [
+        '0000fff0-0000-1000-8000-00805f9b34fb',
+        '0000ffe0-0000-1000-8000-00805f9b34fb',
+        '0000ffe5-0000-1000-8000-00805f9b34fb',
+        '0000ffd5-0000-1000-8000-00805f9b34fb',
+        '00001800-0000-1000-8000-00805f9b34fb'
+      ];
+      const BLE_CHAR_SUFFIXES = ['fff3', 'ffe9', 'ffe1', 'ffd9'];
 
       const CabinetLight = {
         isSupported() {
           return typeof navigator !== 'undefined' && Boolean(navigator.bluetooth);
+        },
+
+        isIosHomeScreenPwa() {
+          return Boolean(window.navigator && window.navigator.standalone === true && !this.isSupported());
+        },
+
+        setLog(text, tone = 'info') {
+          const el = document.getElementById('bleLiveLog');
+          const icon = document.getElementById('bleLogIcon');
+          if (!el) return;
+          el.textContent = text;
+          if (!icon) return;
+          if (tone === 'ok') {
+            icon.className = 'ph-fill ph-check-circle text-skyCyan shrink-0 mt-0.5';
+          } else if (tone === 'warn') {
+            icon.className = 'ph-fill ph-warning-circle text-neonCoral shrink-0 mt-0.5';
+          } else if (tone === 'busy') {
+            icon.className = 'ph-bold ph-spinner animate-spin text-amberGold shrink-0 mt-0.5';
+          } else {
+            icon.className = 'ph-bold ph-bluetooth text-skyCyan shrink-0 mt-0.5';
+          }
         },
 
         packFrame(len, cmd, p1, p2, p3, p4, p5) {
@@ -1247,153 +1353,301 @@
           }
         },
 
-        buildPowerOnFrame() {
-          // BLEDDM (BE:68:C2:... chipset) uses Format 2 power-on: 7E 04 04 F0 00 01 FF 00 EF
-          if (state.cabinet.isBleddm) {
-            return this.packFrame(0x04, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00);
-          }
-          return this.packFrame(0x04, 0x04, 0x01, 0x00, 0xff, 0x00, 0xff);
+        buildPowerOnFrames() {
+          const fmt = state.cabinet.protoFmt;
+          const fBleddm = this.packFrame(0x04, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00);
+          const fStd = this.packFrame(0x04, 0x04, 0x01, 0x00, 0xff, 0x00, 0xff);
+          if (fmt === '00') return [fBleddm];
+          if (fmt === '07') return [fStd];
+          return [fBleddm, fStd];
         },
 
-        buildColorFrame(r, g, b) {
+        buildColorFrames(r, g, b, fastPulse = false) {
           const [c1, c2, c3] = this.remapPins(r, g, b);
-          // BLEDDM / BLEDOB firmware expects len=0x00, trail=0x00 (7E 00 05 03 RR GG BB 00 EF)
-          if (state.cabinet.isBleddm) {
-            return this.packFrame(0x00, 0x05, 0x03, c1, c2, c3, 0x00);
-          }
-          return this.packFrame(0x07, 0x05, 0x03, c1, c2, c3, 0x10);
+          const fmt = state.cabinet.protoFmt;
+          const f07 = this.packFrame(0x07, 0x05, 0x03, c1, c2, c3, 0x10);
+          const f00 = this.packFrame(0x00, 0x05, 0x03, c1, c2, c3, 0x00);
+          if (fmt === '07') return [f07];
+          if (fmt === '00') return [f00];
+          // In Dual mode during rapid 85ms Beat Pulse, alternate/prefer 0x07 + 0x00 cleanly without saturating GATT
+          return fastPulse ? [f00, f07] : [f07, f00];
         },
 
-        buildBrightnessFrame(pct) {
-          if (state.cabinet.isBleddm) {
-            return this.packFrame(0x00, 0x01, pct, 0xff, 0xff, 0x00, 0x00);
-          }
-          return this.packFrame(0x04, 0x01, pct, 0x00, 0xff, 0x00, 0xff);
+        buildBrightnessFrames(pct) {
+          const fmt = state.cabinet.protoFmt;
+          const f07 = this.packFrame(0x04, 0x01, pct, 0x00, 0xff, 0x00, 0xff);
+          const f00 = this.packFrame(0x00, 0x01, pct, 0xff, 0xff, 0x00, 0x00);
+          if (fmt === '07') return [f07];
+          if (fmt === '00') return [f00];
+          return [f07, f00];
         },
 
         async writeRaw(frame) {
           const cab = state.cabinet;
-          if (!cab.connected || !cab.characteristic || cab.busy) return;
+          const chr = cab.characteristic;
+          if (!cab.connected || !chr || cab.busy) return false;
           cab.busy = true;
           try {
-            if (cab.characteristic.writeValueWithoutResponse) {
-              await cab.characteristic.writeValueWithoutResponse(frame);
-            } else {
-              await cab.characteristic.writeValue(frame);
+            // Cascade across Web Bluetooth write methods (Bluefy lacks writeValueWithoutResponse)
+            if (typeof chr.writeValueWithoutResponse === 'function') {
+              try {
+                await chr.writeValueWithoutResponse(frame);
+                return true;
+              } catch (e1) {}
             }
+            if (typeof chr.writeValueWithResponse === 'function') {
+              try {
+                await chr.writeValueWithResponse(frame);
+                return true;
+              } catch (e2) {}
+            }
+            if (typeof chr.writeValue === 'function') {
+              await chr.writeValue(frame);
+              return true;
+            }
+            return false;
           } catch (e) {
-            // BLEDDM/BLEDOM pucks occasionally drop single GATT writes; ignore transient busy errors
+            return false;
           } finally {
             cab.busy = false;
           }
         },
 
-        async pairOrToggle() {
-          if (state.cabinet.connected) {
+        async writeFrames(frames, gapMs = 45) {
+          for (let i = 0; i < frames.length; i++) {
+            await this.writeRaw(frames[i]);
+            if (i < frames.length - 1 && gapMs > 0) {
+              await new Promise(r => setTimeout(r, gapMs));
+            }
+          }
+        },
+
+        explainUnsupportedBrowser() {
+          if (this.isIosHomeScreenPwa()) {
+            const msg = 'iPad Home Screen apps run Apple WebKit without Web Bluetooth. Open this URL in Bluefy on iPad (or Chrome on Android) to drive BLEDDM 9A.';
+            this.setLog(msg, 'warn');
+            showNotice('Home Screen WebKit Blocks Bluetooth', msg);
+          } else {
+            const msg = 'Stock Safari disables Web Bluetooth. Open this URL in Bluefy (free on iPad App Store) or Chrome on Android to pair BLEDDM 9A.';
+            this.setLog(msg, 'warn');
+            showNotice('Web Bluetooth Browser Required', msg);
+          }
+        },
+
+        // Single-gesture picker launch (no nested fallback requestDevice after await, which browsers block!)
+        async launchPicker(unfiltered = false) {
+          if (state.cabinet.connected && !unfiltered) {
             this.disconnect();
             return;
           }
+          if (state.cabinet.connecting) return;
 
           if (!this.isSupported()) {
-            showNotice(
-              'Web Bluetooth Browser Needed on iPad',
-              'Apple disables Web Bluetooth in stock iPad Safari. Open this same URL in Bluefy (free on iPad App Store) or Chrome on your Android phone to pair BLEDDM 9A—remember to disconnect or swipe-close the Lotus Lantern phone app first!'
-            );
+            this.explainUnsupportedBrowser();
             return;
           }
 
-          const optionalServices = [
-            0xfff0,
-            '0000fff0-0000-1000-8000-00805f9b34fb',
-            0xffe0,
-            '0000ffe0-0000-1000-8000-00805f9b34fb',
-            0xffe5,
-            '0000ffe5-0000-1000-8000-00805f9b34fb'
-          ];
+          if (state.cabinet.connected) {
+            this.disconnect();
+          }
 
-          try {
-            let device;
-            try {
-              device = await navigator.bluetooth.requestDevice({
+          state.cabinet.connecting = true;
+          this.syncUI();
+
+          const modeDesc = unfiltered ? 'Unfiltered all-device BLE scan' : 'LED prefix scan (ELK / BLEDDM)';
+          this.setLog(`1/4 ${modeDesc} open — wait 3–6s in picker for BLEDDM 9A to appear…`, 'busy');
+
+          const options = unfiltered
+            ? {
+                acceptAllDevices: true,
+                optionalServices: BLE_SERVICE_UUIDS
+              }
+            : {
+                // Note: Lotus Lantern hides the "ELK-" prefix in its UI ("BLEDDM 9A" often advertises as "ELK-BLEDDM")
                 filters: [
+                  { namePrefix: 'ELK' },
                   { namePrefix: 'BLEDDM' },
                   { namePrefix: 'BLEDOM' },
                   { namePrefix: 'BLEDOB' },
                   { namePrefix: 'BLE' },
-                  { namePrefix: 'ELK' },
                   { namePrefix: 'MELK' },
                   { namePrefix: 'LED' },
                   { namePrefix: 'XSL' },
-                  { services: [0xfff0] }
+                  { namePrefix: 'Triones' },
+                  { namePrefix: 'QHM' }
                 ],
-                optionalServices
-              });
-            } catch (filterErr) {
-              if (filterErr && filterErr.name === 'NotFoundError') return;
-              device = await navigator.bluetooth.requestDevice({
-                acceptAllDevices: true,
-                optionalServices
-              });
-            }
+                optionalServices: BLE_SERVICE_UUIDS
+              };
 
-            if (!device) return;
+          const t0 = performance.now();
+          try {
+            const device = await navigator.bluetooth.requestDevice(options);
+            if (!device) {
+              state.cabinet.connecting = false;
+              this.setLog('No device returned by picker.', 'warn');
+              this.syncUI();
+              return;
+            }
             device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
-            await this.connectGatt(device);
+            await this.connectGattWithRetry(device);
           } catch (err) {
-            if (err && err.name === 'NotFoundError') return;
-            showNotice(
-              'BLEDDM 9A Pairing Failed',
-              (err && err.message) || 'Disconnect or swipe-close the Lotus Lantern app on your phone first—BLEDDM 9A only allows one Bluetooth connection at a time.'
-            );
+            const elapsedMs = Math.round(performance.now() - t0);
+            const errName = (err && err.name) || 'BLEError';
+            const errMsg = (err && err.message) || String(err);
+
+            if (errName === 'NotFoundError' && elapsedMs >= 450) {
+              this.setLog(
+                `Picker closed after ${(elapsedMs / 1000).toFixed(1)}s without selecting a light. Don't see BLEDDM 9A? Force-close Lotus Lantern on phones & tap "Scan All".`,
+                'info'
+              );
+            } else if (elapsedMs < 450) {
+              // Sub-450ms rejection proves the browser/OS killed the request before a user could scan
+              const fastMsg = `Browser aborted BLE scan in ${elapsedMs}ms (${errName}: ${errMsg}). Check iPad/Android Settings → Bluetooth permission for this browser, then tap "Scan All".`;
+              this.setLog(fastMsg, 'warn');
+              showNotice('Bluetooth Scan Blocked by Browser / OS', fastMsg);
+            } else {
+              this.setLog(`BLE error (${errName}): ${errMsg}`, 'warn');
+              showNotice('BLEDDM 9A Connection Issue', `${errMsg} — Try tapping "Scan All" after closing Lotus Lantern on your phone.`);
+            }
+          } finally {
+            state.cabinet.connecting = false;
+            this.syncUI();
           }
         },
 
-        async connectGatt(device) {
-          const server = await device.gatt.connect();
-          const candidates = [
-            { svc: 0xfff0, chr: 0xfff3 },
-            { svc: 0xffe5, chr: 0xffe9 },
-            { svc: 0xffe0, chr: 0xffe1 }
-          ];
+        async tryAutoReconnectSavedDevice() {
+          if (!this.isSupported() || typeof navigator.bluetooth.getDevices !== 'function') return;
+          try {
+            const savedId = await StorageVault.get('ble_last_device_id', '');
+            const devices = await navigator.bluetooth.getDevices();
+            if (!devices || !devices.length) return;
+            const match = devices.find(d => savedId && d.id === savedId) ||
+              devices.find(d => /BLEDDM|BLEDOM|BLEDOB|ELK/i.test(d.name || ''));
+            if (!match) return;
+            match.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+            await this.connectGattWithRetry(match, true);
+          } catch (e) {}
+        },
 
-          let characteristic = null;
-          for (let i = 0; i < candidates.length && !characteristic; i++) {
+        async connectGattWithRetry(device, silentFail = false) {
+          const devLabel = (device.name || 'BLE Light').trim();
+          const maxAttempts = 5;
+          let foundChar = null;
+          let foundUuidShort = '';
+          const seenServices = new Set();
+
+          for (let attempt = 1; attempt <= maxAttempts && !foundChar; attempt++) {
+            this.setLog(`2/4 Connecting GATT to ${devLabel} (attempt ${attempt}/${maxAttempts})…`, 'busy');
             try {
-              const service = await server.getPrimaryService(candidates[i].svc);
-              try {
-                characteristic = await service.getCharacteristic(candidates[i].chr);
-              } catch (innerErr) {
-                const chars = await service.getCharacteristics();
-                characteristic = chars.find(c => c.properties.writeWithoutResponse || c.properties.write) || chars[0];
+              const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+              // Crucial settle delay: ELK-BLEDDM chips need ~300–450ms after connect before GATT service table populates
+              await new Promise(r => setTimeout(r, 320 + attempt * 100));
+
+              this.setLog(`3/4 Reading LED services on ${devLabel} (${attempt}/${maxAttempts})…`, 'busy');
+              const servicesToInspect = [];
+
+              // Strategy A: Enumerate all primary services exposed by the controller
+              if (typeof server.getPrimaryServices === 'function') {
+                try {
+                  const allSvcs = await server.getPrimaryServices();
+                  if (Array.isArray(allSvcs)) servicesToInspect.push(...allSvcs);
+                } catch (eAll) {}
               }
-            } catch (e) {}
+
+              // Strategy B: Explicitly query known canonical 128-bit LED service UUIDs
+              for (let s = 0; s < BLE_SERVICE_UUIDS.length; s++) {
+                const suuid = BLE_SERVICE_UUIDS[s];
+                if (suuid.startsWith('00001800')) continue;
+                try {
+                  const svc = await server.getPrimaryService(suuid);
+                  if (svc && !servicesToInspect.some(x => x.uuid === svc.uuid)) {
+                    servicesToInspect.push(svc);
+                  }
+                } catch (eSvc) {}
+              }
+
+              const fallbackWritable = [];
+              for (let i = 0; i < servicesToInspect.length; i++) {
+                const svc = servicesToInspect[i];
+                const sUuid = String(svc.uuid || '').toLowerCase();
+                if (sUuid) seenServices.add(sUuid.slice(0, 8));
+
+                let chars = [];
+                try {
+                  chars = await svc.getCharacteristics();
+                } catch (eChr) {
+                  continue;
+                }
+
+                for (let c = 0; c < chars.length; c++) {
+                  const chr = chars[c];
+                  const cUuid = String(chr.uuid || '').toLowerCase();
+                  // Match FFF3 / FFE9 / FFE1 / FFD9 first
+                  const matchedSuffix = BLE_CHAR_SUFFIXES.find(sfx =>
+                    cUuid.includes('0000' + sfx) || cUuid.endsWith(sfx)
+                  );
+                  if (matchedSuffix) {
+                    foundChar = chr;
+                    foundUuidShort = matchedSuffix.toUpperCase();
+                    break;
+                  }
+                  // Bluefy-safe property check (chr.properties can be undefined in Bluefy)
+                  const props = chr.properties;
+                  const notNotifyOnly = !cUuid.includes('0000fff4') && !cUuid.includes('00002a');
+                  if (notNotifyOnly && (!props || props.writeWithoutResponse || props.write)) {
+                    fallbackWritable.push({ chr, label: cUuid.slice(4, 8).toUpperCase() || 'GATT' });
+                  }
+                }
+                if (foundChar) break;
+              }
+
+              if (!foundChar && fallbackWritable.length > 0) {
+                foundChar = fallbackWritable[0].chr;
+                foundUuidShort = fallbackWritable[0].label;
+              }
+            } catch (attemptErr) {
+              // Transient GATT drop on cheap ELK controller — disconnect cleanly before retry
+              try {
+                if (device.gatt && device.gatt.connected) device.gatt.disconnect();
+              } catch (e) {}
+            }
+
+            if (!foundChar && attempt < maxAttempts) {
+              await new Promise(r => setTimeout(r, 420));
+            }
           }
 
-          if (!characteristic) {
-            throw new Error('Could not find writable FFF3 LED characteristic on device.');
+          if (!foundChar) {
+            const seenTxt = seenServices.size ? ` (Services seen: ${Array.from(seenServices).join(', ')})` : ' (0 LED services exposed)';
+            const msg = `Connected to ${devLabel} across ${maxAttempts} retries, but found no FFF3/FFE1 LED control channel${seenTxt}. Make sure you picked ELK-BLEDDM / BLEDDM 9A.`;
+            this.setLog(msg, 'warn');
+            if (!silentFail) showNotice('Wrong Device or GATT Locked', msg);
+            return;
           }
 
-          const devName = (device.name || 'BLEDDM 9A').trim();
-          const upper = devName.toUpperCase();
           state.cabinet.device = device;
-          state.cabinet.characteristic = characteristic;
-          state.cabinet.encrypted = devName.startsWith('ELK-*');
-          // Default to BLEDDM wire format for BLEDDM / BLEDOB controllers (like BLEDDM 9A)
-          state.cabinet.isBleddm = upper.includes('BLEDDM') || upper.includes('BLEDOB') || !upper.includes('BLEDOM');
+          state.cabinet.characteristic = foundChar;
+          state.cabinet.encrypted = devLabel.startsWith('ELK-*');
           state.cabinet.connected = true;
           state.cabinet.lastR = -1;
+          if (device.id) StorageVault.set('ble_last_device_id', device.id);
 
+          this.setLog(`4/4 Bound ${foundUuidShort} on ${devLabel} • Waking strip…`, 'ok');
           this.syncUI();
 
-          // Wake controller & exit any stuck hardware mic state
-          await this.writeRaw(this.buildPowerOnFrame());
-          await new Promise(r => setTimeout(r, 80));
+          await this.writeFrames(this.buildPowerOnFrames(), 55);
+          await new Promise(r => setTimeout(r, 85));
           await this.applyModeSetup();
+          this.setLog(`Live • ${devLabel} (${foundUuidShort} • Fmt ${state.cabinet.protoFmt.toUpperCase()})`, 'ok');
         },
 
         onDisconnected() {
+          const wasConnected = state.cabinet.connected;
           state.cabinet.connected = false;
           state.cabinet.characteristic = null;
+          if (wasConnected) {
+            this.setLog('Cabinet light disconnected. Tap Pair Light or Scan All to reconnect.', 'warn');
+          }
           this.syncUI();
         },
 
@@ -1401,7 +1655,10 @@
           if (state.cabinet.device && state.cabinet.device.gatt && state.cabinet.device.gatt.connected) {
             try { state.cabinet.device.gatt.disconnect(); } catch (e) {}
           }
-          this.onDisconnected();
+          state.cabinet.connected = false;
+          state.cabinet.characteristic = null;
+          this.setLog('Disconnected from cabinet light.', 'info');
+          this.syncUI();
         },
 
         async applyModeSetup() {
@@ -1414,27 +1671,30 @@
           } else {
             await this.writeRaw(this.packFrame(0x04, 0x07, 0x00, 0xff, 0xff, 0xff, 0x00));
             await new Promise(r => setTimeout(r, 70));
-            await this.writeRaw(this.buildBrightnessFrame(100));
+            await this.writeFrames(this.buildBrightnessFrames(100), 45);
             state.cabinet.lastR = -1;
           }
         },
 
         async testPureRedFlash() {
           if (!state.cabinet.connected) {
-            showNotice('Pair BLEDDM 9A First', 'Tap Pair Light first, then tap Test Red—if your cabinet glows Green or Blue instead of Red, tap Order: RGB until Test Red glows pure Red!');
+            showNotice('Pair BLEDDM 9A First', 'Tap Pair Light (or Scan All) first, then tap Test Red—if your cabinet glows Green or Blue instead of Red, tap Order: RGB until Test Red glows pure Red!');
             return;
           }
-          state.cabinet.testHoldUntil = performance.now() + 1800;
+          state.cabinet.testHoldUntil = performance.now() + 2000;
           state.cabinet.lastR = -1;
           const scale = state.cabinet.brightness / 100;
-          await this.writeRaw(this.buildColorFrame(Math.round(255 * scale), 0, 0));
+          const redVal = Math.round(255 * scale);
+          this.setLog(`Sent pure Red (${redVal}, 0, 0) [${state.cabinet.pinOrder} • Fmt ${state.cabinet.protoFmt.toUpperCase()}]`, 'ok');
+          await this.writeFrames(this.buildColorFrames(redVal, 0, 0, false), 50);
         },
 
         tick(nowMs) {
           const cab = state.cabinet;
           if (!cab.connected || cab.mode === 'hwmic' || cab.busy) return;
           if (nowMs < cab.testHoldUntil) return;
-          const intervalMs = cab.mode === 'pulse' ? 85 : 220;
+          const isPulse = cab.mode === 'pulse';
+          const intervalMs = isPulse ? (cab.protoFmt === 'dual' ? 125 : 85) : 240;
           if (nowMs - cab.lastWriteMs < intervalMs) return;
 
           const p = state.palette.p;
@@ -1447,7 +1707,7 @@
 
           const briScale = cab.brightness / 100;
           let dynScale = briScale;
-          if (cab.mode === 'pulse') {
+          if (isPulse) {
             const beatLift = state.isPlaying
               ? Math.min(1.18, 0.34 + state.bass * 0.72 + state.mid * 0.24)
               : 0.25;
@@ -1459,39 +1719,49 @@
           const outB = Math.min(255, Math.max(0, Math.round(b * dynScale)));
 
           const delta = Math.abs(outR - cab.lastR) + Math.abs(outG - cab.lastG) + Math.abs(outB - cab.lastB);
-          if (delta < (cab.mode === 'pulse' ? 6 : 3)) return;
+          if (delta < (isPulse ? 6 : 3)) return;
 
           cab.lastR = outR;
           cab.lastG = outG;
           cab.lastB = outB;
           cab.lastWriteMs = nowMs;
 
-          this.writeRaw(this.buildColorFrame(outR, outG, outB));
+          this.writeFrames(this.buildColorFrames(outR, outG, outB, isPulse), 35);
         },
 
         syncUI() {
           const btn = document.getElementById('btnPairCabinetLight');
+          const scanAllBtn = document.getElementById('btnScanAllCabinetLight');
           const sub = document.getElementById('bleStatusSub');
           const icon = document.getElementById('bleLampIcon');
           const pinBtn = document.getElementById('btnCyclePinOrder');
+          const fmtBtn = document.getElementById('btnCycleProtoFmt');
           if (!btn || !sub || !icon) return;
 
-          if (pinBtn) {
-            pinBtn.textContent = 'Order: ' + state.cabinet.pinOrder;
+          if (pinBtn) pinBtn.textContent = 'Order: ' + state.cabinet.pinOrder;
+          if (fmtBtn) {
+            const label = state.cabinet.protoFmt === 'dual' ? 'Dual' : state.cabinet.protoFmt;
+            fmtBtn.textContent = 'Fmt: ' + label;
           }
 
-          if (state.cabinet.connected) {
+          if (state.cabinet.connecting) {
+            btn.textContent = 'Scanning…';
+            btn.className = 'h-9 px-3 rounded-xl bg-amberGold/40 text-white font-bold text-xs whitespace-nowrap transition-all';
+            if (scanAllBtn) scanAllBtn.classList.add('opacity-50', 'pointer-events-none');
+          } else if (state.cabinet.connected) {
             const name = (state.cabinet.device && state.cabinet.device.name) || 'BLEDDM 9A';
-            btn.textContent = 'Unlink';
-            btn.className = 'h-9 px-3.5 rounded-xl bg-neonCoral/20 border border-neonCoral/50 text-neonCoral font-bold text-xs whitespace-nowrap transition-all';
+            btn.textContent = 'Disconnect';
+            btn.className = 'h-9 px-3 rounded-xl bg-neonCoral/20 border border-neonCoral/50 text-neonCoral font-bold text-xs whitespace-nowrap transition-all';
+            if (scanAllBtn) scanAllBtn.classList.remove('opacity-50', 'pointer-events-none');
             sub.textContent = `Connected • ${name}`;
             icon.className = 'ph-fill ph-lightbulb-filament text-xl text-skyCyan shrink-0 animate-pulse';
           } else {
             btn.textContent = 'Pair Light';
-            btn.className = 'h-9 px-3.5 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all';
+            btn.className = 'h-9 px-3 rounded-xl bg-amberGold text-obsidian font-bold text-xs whitespace-nowrap shadow-[0_0_18px_rgba(255,184,77,0.28)] active:scale-95 transition-all';
+            if (scanAllBtn) scanAllBtn.classList.remove('opacity-50', 'pointer-events-none');
             sub.textContent = this.isSupported()
-              ? 'BLEDDM 9A Ready (Close phone app first)'
-              : 'Use Bluefy (iPad) or Android Chrome';
+              ? 'ELK-BLEDDM / BLEDDM 9A Ready'
+              : (this.isIosHomeScreenPwa() ? 'Home Screen blocks BLE • Open in Bluefy' : 'Use Bluefy (iPad) or Android Chrome');
             icon.className = 'ph-fill ph-lightbulb-filament text-xl text-amberGold shrink-0';
           }
 
@@ -2374,8 +2644,8 @@
         const sleeveCX = hasLayout ? (sleeveRect.left + sleeveRect.width * 0.5) : viewW * 0.50;
         const sleeveCY = hasLayout ? (sleeveRect.top + sleeveRect.height * 0.5) : viewH * 0.38;
         const unitCX = hasLayout ? (unitRect.left + unitRect.width * 0.49) : sleeveCX;
-        // Tighter vertical clearance so bottom halo contour stays cleanly above the playlist eyebrow
-        const baseR = hasLayout ? (sleeveRect.width * 0.58) : Math.min(viewW, viewH) * 0.21;
+        // Calibrated for larger 450px ten-foot poster jacket so bottom contour clears playlist eyebrow
+        const baseR = hasLayout ? (sleeveRect.width * 0.555) : Math.min(viewW, viewH) * 0.23;
 
         const ph = state.sonic.physics;
         const sv = state.sonic.live;
@@ -2414,8 +2684,8 @@
         }
 
         const nodes = 56;
-        const rxScale = hasLayout ? 1.24 : 1.0;
-        const ryScale = 0.94;
+        const rxScale = hasLayout ? 1.23 : 1.0;
+        const ryScale = 0.89;
         const contourCX = hasLayout ? (unitRect.left + unitRect.width * 0.49) : sleeveCX;
         const kLow = Math.max(2, Math.floor(ph.vinylLobes));
         const kHigh = Math.min(10, kLow + 1);
@@ -2900,7 +3170,7 @@
       }
 
       // =========================================================
-      // 9. SPOTIFY OAUTH 2.0 PKCE + PLAYLIST CONTEXT RESOLVER
+      // 9. SPOTIFY MULTI-ACCOUNT OAUTH 2.0 PKCE + AUTO-FOLLOW
       // =========================================================
       function getCleanRedirectUri() {
         return window.location.origin + window.location.pathname;
@@ -2925,293 +3195,756 @@
         return /^[0-9a-f]{32}$/i.test(cleaned) ? cleaned.toLowerCase() : cleaned;
       }
 
-      async function beginSpotifyAuth() {
-        const clientId = normalizeClientId(document.getElementById('clientIdField').value || HARDCODED_SPOTIFY_CLIENT_ID);
-        if (!clientId) {
-          showNotice('Spotify Client ID Needed', 'Paste your SpotDash / Spotify Developer Client ID once—it stays saved permanently.');
+      async function persistSpotifyAccounts() {
+        await StorageVault.set('sp_accounts_v2', JSON.stringify(state.spotify.accounts));
+        await StorageVault.set('sp_active_account_id', state.spotify.activeAccountId || '');
+        await StorageVault.set('sp_auto_follow', state.spotify.autoFollow ? '1' : '0');
+        const active = state.spotify.accounts.find(a => a.id === state.spotify.activeAccountId);
+        if (active && active.refreshToken) {
+          await StorageVault.set('sp_refresh_token', active.refreshToken);
+        } else if (state.spotify.accounts.length === 0) {
+          await StorageVault.remove('sp_refresh_token');
+        }
+      }
+
+      async function fetchSpotifyProfile(accessToken) {
+        try {
+          const res = await fetch('https://api.spotify.com/v1/me', {
+            headers: { Authorization: 'Bearer ' + accessToken }
+          });
+          if (!res.ok) return null;
+          const me = await res.json();
+          return {
+            id: String(me.id || ('acct_' + Date.now())),
+            displayName: String(me.display_name || me.id || 'Spotify Listener').trim()
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function refreshAccountToken(account) {
+        if (!account || !account.refreshToken || !state.spotify.clientId) return false;
+        try {
+          const body = new URLSearchParams({
+            client_id: state.spotify.clientId,
+            grant_type: 'refresh_token',
+            refresh_token: account.refreshToken
+          });
+          const res = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body
+          });
+          if (!res.ok) return false;
+          const tok = await res.json();
+          account.accessToken = tok.access_token || '';
+          account.expiresAt = Date.now() + ((Number(tok.expires_in) || 3600) * 1000);
+          if (tok.refresh_token) account.refreshToken = tok.refresh_token;
+
+          if (!account.displayName || account.id.startsWith('legacy_')) {
+            const prof = await fetchSpotifyProfile(account.accessToken);
+            if (prof) {
+              const oldId = account.id;
+              account.id = prof.id;
+              account.displayName = prof.displayName;
+              if (state.spotify.activeAccountId === oldId) {
+                state.spotify.activeAccountId = prof.id;
+              }
+            }
+          }
+
+          if (state.spotify.activeAccountId === account.id) {
+            state.spotify.accessToken = account.accessToken;
+            state.spotify.refreshToken = account.refreshToken;
+            state.spotify.expiresAt = account.expiresAt;
+            state.spotify.connected = Boolean(account.accessToken);
+          }
+
+          await persistSpotifyAccounts();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function ensureValidTokenForAccount(account) {
+        if (!account) return '';
+        if (account.accessToken && Date.now() < (account.expiresAt - 45000)) {
+          return account.accessToken;
+        }
+        const ok = await refreshAccountToken(account);
+        return ok ? account.accessToken : '';
+      }
+
+      async function startSpotifyAuth(forceAccountDialog = false) {
+        const inputEl = document.getElementById('clientIdField');
+        const cid = normalizeClientId(inputEl ? inputEl.value : state.spotify.clientId);
+        if (!cid) {
+          showNotice('Spotify Client ID Required', 'Paste your 32-character Spotify Developer Client ID in the Developer Credentials section first.');
           return;
         }
-
-        state.spotify.clientId = clientId;
-        await StorageVault.set('sp_client_id', clientId);
+        state.spotify.clientId = cid;
+        if (inputEl) inputEl.value = cid;
+        await StorageVault.set('sp_client_id', cid);
 
         const verifier = randomVerifier(64);
         const challenge = await pkceChallenge(verifier);
         await StorageVault.set('sp_pkce_verifier', verifier);
+        try { sessionStorage.setItem('stanmore_sp_pkce_verifier', verifier); } catch (e) {}
 
         const scopes = [
+          'user-read-currently-playing',
           'user-read-playback-state',
           'user-modify-playback-state',
-          'user-read-currently-playing',
           'playlist-read-private',
-          'playlist-read-collaborative'
+          'playlist-read-collaborative',
+          'user-read-private'
         ].join(' ');
 
         const params = new URLSearchParams({
+          client_id: cid,
           response_type: 'code',
-          client_id: clientId,
-          scope: scopes,
+          redirect_uri: getCleanRedirectUri(),
           code_challenge_method: 'S256',
           code_challenge: challenge,
-          redirect_uri: getCleanRedirectUri()
+          scope: scopes
         });
+        if (forceAccountDialog) {
+          params.set('show_dialog', 'true');
+        }
 
         window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
       }
 
-      async function saveTokens(data) {
-        state.spotify.accessToken = data.access_token;
-        state.spotify.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
-        await StorageVault.set('sp_access_token', state.spotify.accessToken);
-        await StorageVault.set('sp_expires_at', state.spotify.expiresAt);
+      async function handleSpotifyOAuthCallback() {
+        const params = new URLSearchParams(window.location.search);
+        const authErr = params.get('error');
+        const code = params.get('code');
 
-        if (data.refresh_token) {
-          state.spotify.refreshToken = data.refresh_token;
-          await StorageVault.set('sp_refresh_token', data.refresh_token);
+        if (authErr) {
+          window.history.replaceState({}, document.title, getCleanRedirectUri());
+          showNotice('Spotify Authorization Cancelled', 'Spotify returned: ' + authErr);
+          return false;
         }
-      }
+        if (!code) return false;
 
-      async function refreshSpotifySession() {
-        if (!state.spotify.refreshToken || !state.spotify.clientId) return false;
+        window.history.replaceState({}, document.title, getCleanRedirectUri());
+
+        let verifier = '';
+        try { verifier = sessionStorage.getItem('stanmore_sp_pkce_verifier') || ''; } catch (e) {}
+        if (!verifier) verifier = await StorageVault.get('sp_pkce_verifier', '');
+        if (!verifier || !state.spotify.clientId) {
+          showNotice('Spotify Login Expired', 'PKCE session verifier was missing. Tap Link Spotify Account once more.');
+          return false;
+        }
+
         try {
+          const body = new URLSearchParams({
+            client_id: state.spotify.clientId,
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: getCleanRedirectUri(),
+            code_verifier: verifier
+          });
           const res = await fetch('https://accounts.spotify.com/api/token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              grant_type: 'refresh_token',
-              refresh_token: state.spotify.refreshToken,
-              client_id: state.spotify.clientId
-            })
+            body
           });
-          const data = await res.json();
-          if (res.ok && data.access_token) {
-            await saveTokens(data);
-            updateSpotifyStatusUI(true);
-            startSpotifyPolling();
-            return true;
+          if (!res.ok) {
+            showNotice('Spotify Token Exchange Failed', 'Make sure this exact Redirect URI is saved in your Spotify Developer Dashboard.');
+            return false;
           }
-        } catch (e) {}
-        return false;
-      }
 
-      async function bootSpotifyAuth() {
-        const storedId = await StorageVault.get('sp_client_id', HARDCODED_SPOTIFY_CLIENT_ID);
-        state.spotify.clientId = normalizeClientId(HARDCODED_SPOTIFY_CLIENT_ID || storedId || '');
-        state.spotify.accessToken = await StorageVault.get('sp_access_token', '');
-        state.spotify.refreshToken = await StorageVault.get('sp_refresh_token', '');
-        state.spotify.expiresAt = Number(await StorageVault.get('sp_expires_at', '0'));
+          const tok = await res.json();
+          const accessToken = tok.access_token || '';
+          const refreshToken = tok.refresh_token || '';
+          const expiresAt = Date.now() + ((Number(tok.expires_in) || 3600) * 1000);
+          const prof = (await fetchSpotifyProfile(accessToken)) || {
+            id: 'acct_' + Date.now(),
+            displayName: 'Account ' + (state.spotify.accounts.length + 1)
+          };
 
-        document.getElementById('clientIdField').value = state.spotify.clientId;
+          const existingIdx = state.spotify.accounts.findIndex(a => a.id === prof.id);
+          const acctObj = {
+            id: prof.id,
+            displayName: prof.displayName,
+            accessToken,
+            refreshToken: refreshToken || (existingIdx >= 0 ? state.spotify.accounts[existingIdx].refreshToken : ''),
+            expiresAt
+          };
 
-        const params = new URLSearchParams(window.location.search);
-        const code = params.get('code');
-        const error = params.get('error');
-
-        if (params.has('v') && !code && !error) {
-          window.history.replaceState({}, document.title, getCleanRedirectUri());
-        }
-
-        if (error) {
-          window.history.replaceState({}, document.title, getCleanRedirectUri());
-          showNotice('Spotify Authorization Canceled', error);
-          return;
-        }
-
-        if (code) {
-          const verifier = await StorageVault.get('sp_pkce_verifier', '');
-          window.history.replaceState({}, document.title, getCleanRedirectUri());
-          if (!verifier || !state.spotify.clientId) return;
-
-          try {
-            const res = await fetch('https://accounts.spotify.com/api/token', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-              body: new URLSearchParams({
-                client_id: state.spotify.clientId,
-                grant_type: 'authorization_code',
-                code,
-                redirect_uri: getCleanRedirectUri(),
-                code_verifier: verifier
-              })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.access_token) throw new Error(data.error_description || 'Token exchange failed');
-
-            await saveTokens(data);
-            updateSpotifyStatusUI(true);
-            startSpotifyPolling();
-          } catch (err) {
-            showNotice('Spotify Connection Error', err.message || 'Verify Redirect URI matches your Spotify dashboard.');
+          if (existingIdx >= 0) {
+            state.spotify.accounts[existingIdx] = acctObj;
+          } else {
+            state.spotify.accounts.push(acctObj);
           }
-          return;
-        }
 
-        if (state.spotify.accessToken && Date.now() < state.spotify.expiresAt - 120000) {
-          updateSpotifyStatusUI(true);
-          startSpotifyPolling();
-        } else if (state.spotify.refreshToken && state.spotify.clientId) {
-          await refreshSpotifySession();
+          await activateSpotifyAccount(acctObj.id, true);
+          announceToast(`Linked ${acctObj.displayName}`);
+          return true;
+        } catch (e) {
+          showNotice('Spotify Connection Error', 'Network error while exchanging Spotify OAuth code.');
+          return false;
         }
       }
 
-      function updateSpotifyStatusUI(connected) {
-        state.spotify.connected = connected;
+      async function activateSpotifyAccount(accountId, isManual = false) {
+        const acct = state.spotify.accounts.find(a => a.id === accountId) || state.spotify.accounts[0];
+        if (!acct) {
+          state.spotify.connected = false;
+          state.spotify.activeAccountId = '';
+          state.spotify.accessToken = '';
+          state.spotify.refreshToken = '';
+          renderSpotifyAccountUI();
+          syncAudioToggleUI();
+          return;
+        }
+
+        state.spotify.activeAccountId = acct.id;
+        const token = await ensureValidTokenForAccount(acct);
+        state.spotify.accessToken = token;
+        state.spotify.refreshToken = acct.refreshToken;
+        state.spotify.expiresAt = acct.expiresAt;
+        state.spotify.connected = Boolean(token);
+        state.spotify.lastTrackKey = '';
+
+        if (isManual) {
+          state.spotify.manualHoldUntilMs = Date.now() + 25000;
+          announceToast(`Spotify • ${acct.displayName}`);
+        }
+
+        await persistSpotifyAccounts();
+        renderSpotifyAccountUI();
+        syncAudioToggleUI();
+        startSpotifyPolling();
+        await pollSpotifyNowPlaying();
+      }
+
+      async function removeSpotifyAccount(accountId) {
+        state.spotify.accounts = state.spotify.accounts.filter(a => a.id !== accountId);
+        if (state.spotify.accounts.length > 0) {
+          const nextId = state.spotify.accounts.some(a => a.id === state.spotify.activeAccountId)
+            ? state.spotify.activeAccountId
+            : state.spotify.accounts[0].id;
+          await activateSpotifyAccount(nextId, true);
+        } else {
+          state.spotify.connected = false;
+          state.spotify.activeAccountId = '';
+          state.spotify.accessToken = '';
+          state.spotify.refreshToken = '';
+          if (state.spotify.pollTimer) {
+            clearInterval(state.spotify.pollTimer);
+            state.spotify.pollTimer = null;
+          }
+          await persistSpotifyAccounts();
+          renderSpotifyAccountUI();
+          loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
+        }
+      }
+
+      function renderSpotifyAccountUI() {
+        const accounts = state.spotify.accounts;
+        const active = accounts.find(a => a.id === state.spotify.activeAccountId) || null;
+        const hasAccounts = accounts.length > 0;
+        const hasMulti = accounts.length > 1;
+
         const pip = document.getElementById('spotifyLivePip');
         const heading = document.getElementById('spStatusHeading');
         const sub = document.getElementById('spStatusSub');
-        const fields = document.getElementById('spSetupFields');
-        const btnUnlink = document.getElementById('btnDisconnectSpotify');
+        const autoBtn = document.getElementById('btnToggleAutoFollow');
+        const listEl = document.getElementById('spAccountsList');
+        const addWrap = document.getElementById('spAddAccountWrap');
+        const devDetails = document.getElementById('spDevDetails');
+        const cycleBtn = document.getElementById('btnCycleAccount');
+        const dockBadge = document.getElementById('dockAccountBadge');
+        const dockName = document.getElementById('dockAccountName');
+        const vinylTag = document.getElementById('vinylAccountTag');
 
-        if (connected) {
-          pip.classList.remove('hidden');
-          heading.textContent = 'Spotify Connected';
-          sub.textContent = 'Auto-renewing silently in background';
-          fields.classList.add('hidden');
-          btnUnlink.classList.remove('hidden');
-        } else {
-          pip.classList.add('hidden');
-          heading.textContent = 'Spotify Not Linked Yet';
-          sub.textContent = 'Link once — auto-renews token forever on this iPad';
-          fields.classList.remove('hidden');
-          btnUnlink.classList.add('hidden');
+        if (pip) pip.classList.toggle('hidden', !state.spotify.connected);
+
+        if (heading && sub) {
+          if (state.spotify.connected && active) {
+            heading.textContent = hasMulti ? `Household Spotify (${accounts.length})` : `Connected • ${active.displayName}`;
+            sub.textContent = hasMulti
+              ? `Active: ${active.displayName}`
+              : 'Live Now-Playing & Transport Active';
+          } else {
+            heading.textContent = 'Spotify Accounts';
+            sub.textContent = 'Save & switch household accounts';
+          }
+        }
+
+        if (autoBtn) {
+          autoBtn.classList.toggle('hidden', !hasMulti);
+          autoBtn.textContent = state.spotify.autoFollow ? 'Auto-Follow: On' : 'Auto-Follow: Off';
+          autoBtn.className = state.spotify.autoFollow
+            ? 'px-2.5 py-1.5 rounded-lg bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-[11px] font-bold whitespace-nowrap'
+            : 'px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-white/55 text-[11px] font-bold whitespace-nowrap';
+        }
+
+        if (addWrap) addWrap.classList.toggle('hidden', !hasAccounts);
+        if (devDetails && hasAccounts) devDetails.open = false;
+
+        if (listEl) {
+          listEl.classList.toggle('hidden', !hasAccounts);
+          listEl.innerHTML = '';
+          accounts.forEach(acct => {
+            const isActive = active && acct.id === active.id;
+            const initial = (acct.displayName || 'S').trim().charAt(0).toUpperCase();
+            const row = document.createElement('div');
+            row.className = isActive
+              ? 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-skyCyan/15 border border-skyCyan/45'
+              : 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/35 border border-white/[0.08]';
+
+            const leftBtn = document.createElement('button');
+            leftBtn.type = 'button';
+            leftBtn.className = 'flex-1 min-w-0 flex items-center gap-2.5 text-left';
+            leftBtn.addEventListener('click', () => activateSpotifyAccount(acct.id, true));
+
+            const avatar = document.createElement('span');
+            avatar.className = isActive
+              ? 'w-7 h-7 rounded-full bg-skyCyan text-obsidian font-extrabold text-xs flex items-center justify-center shrink-0'
+              : 'w-7 h-7 rounded-full bg-white/10 text-white/80 font-bold text-xs flex items-center justify-center shrink-0';
+            avatar.textContent = initial;
+
+            const meta = document.createElement('div');
+            meta.className = 'min-w-0 flex-1';
+            const nameP = document.createElement('p');
+            nameP.className = 'text-xs font-bold text-white truncate';
+            nameP.textContent = acct.displayName || 'Spotify Account';
+            const stateP = document.createElement('p');
+            stateP.className = 'text-[10.5px] ' + (isActive ? 'text-skyCyan font-semibold' : 'text-white/45');
+            stateP.textContent = isActive ? 'Active on Wall Display' : 'Tap to switch';
+            meta.appendChild(nameP);
+            meta.appendChild(stateP);
+
+            leftBtn.appendChild(avatar);
+            leftBtn.appendChild(meta);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Remove saved account';
+            delBtn.className = 'w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-neonCoral/25 text-white/55 hover:text-neonCoral flex items-center justify-center shrink-0 transition-colors';
+            delBtn.innerHTML = '<i class="ph-bold ph-trash text-xs"></i>';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              removeSpotifyAccount(acct.id);
+            });
+
+            row.appendChild(leftBtn);
+            row.appendChild(delBtn);
+            listEl.appendChild(row);
+          });
+        }
+
+        if (cycleBtn && dockBadge && dockName) {
+          if (hasMulti && active) {
+            cycleBtn.classList.remove('hidden');
+            cycleBtn.classList.add('flex');
+            dockBadge.textContent = (active.displayName || 'S').trim().charAt(0).toUpperCase();
+            dockName.textContent = active.displayName;
+          } else {
+            cycleBtn.classList.add('hidden');
+            cycleBtn.classList.remove('flex');
+          }
+        }
+
+        if (vinylTag) {
+          if (hasMulti && active && state.spotify.connected) {
+            vinylTag.textContent = active.displayName;
+            vinylTag.classList.remove('hidden');
+          } else {
+            vinylTag.classList.add('hidden');
+          }
         }
       }
 
-      async function resolveContextTitle(ctxObj, fallbackAlbumName) {
-        if (!ctxObj || !ctxObj.uri || !ctxObj.href) return fallbackAlbumName || 'Spotify Connect';
-        if (state.spotify.contextCache[ctxObj.uri]) return state.spotify.contextCache[ctxObj.uri];
+      async function resolveSpotifyContextName(ctxObj, accessToken) {
+        if (!ctxObj || !ctxObj.uri) return 'Spotify Live';
+        const uri = String(ctxObj.uri);
+        if (state.spotify.contextCache[uri]) return state.spotify.contextCache[uri];
 
-        try {
-          const url = ctxObj.type === 'playlist' ? `${ctxObj.href}?fields=name` : ctxObj.href;
-          const res = await fetch(url, {
-            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.name) {
-              state.spotify.contextCache[ctxObj.uri] = data.name;
-              return data.name;
+        const parts = uri.split(':');
+        const kind = parts[1] || '';
+        const id = parts[parts.length - 1] || '';
+        let endpoint = '';
+        if (kind === 'playlist' && id) {
+          endpoint = `https://api.spotify.com/v1/playlists/${id}?fields=name`;
+        } else if (kind === 'album' && id) {
+          endpoint = `https://api.spotify.com/v1/albums/${id}`;
+        } else if (kind === 'artist' && id) {
+          endpoint = `https://api.spotify.com/v1/artists/${id}`;
+        }
+
+        if (endpoint && accessToken) {
+          try {
+            const res = await fetch(endpoint, {
+              headers: { Authorization: 'Bearer ' + accessToken }
+            });
+            if (res.ok) {
+              const info = await res.json();
+              if (info && info.name) {
+                state.spotify.contextCache[uri] = info.name;
+                return info.name;
+              }
             }
-          }
-        } catch (e) {}
-        return fallbackAlbumName || 'Spotify Connect';
+          } catch (e) {}
+        }
+
+        const fallback = kind ? ('Spotify ' + kind.charAt(0).toUpperCase() + kind.slice(1)) : 'Spotify Live';
+        return fallback;
+      }
+
+      async function checkHouseholdAutoFollow() {
+        const sp = state.spotify;
+        if (!sp.autoFollow || sp.accounts.length < 2) return;
+        if (sp.activeIsPlaying) return;
+        const now = Date.now();
+        if (now < sp.manualHoldUntilMs) return;
+        if (now - sp.lastAutoFollowCheckMs < 9500) return;
+        sp.lastAutoFollowCheckMs = now;
+
+        for (let i = 0; i < sp.accounts.length; i++) {
+          const candidate = sp.accounts[i];
+          if (candidate.id === sp.activeAccountId) continue;
+          const tok = await ensureValidTokenForAccount(candidate);
+          if (!tok) continue;
+          try {
+            const res = await fetch('https://api.spotify.com/v1/me/player', {
+              headers: { Authorization: 'Bearer ' + tok }
+            });
+            if (res.status === 200) {
+              const data = await res.json();
+              if (data && data.is_playing && data.item) {
+                await activateSpotifyAccount(candidate.id, false);
+                announceToast(`Auto-Switched • ${candidate.displayName}`);
+                return;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      async function applySpotifyPlayerPayload(data, accessToken) {
+        if (!data || !data.item) return;
+        const item = data.item;
+        const isPlaying = Boolean(data.is_playing);
+        state.spotify.activeIsPlaying = isPlaying;
+        setPlayingState(isPlaying);
+
+        const artistsArr = Array.isArray(item.artists) ? item.artists : [];
+        const artistStr = artistsArr.map(a => a.name).join(', ') || 'Unknown Artist';
+        const primaryArtistId = artistsArr[0] && artistsArr[0].id ? artistsArr[0].id : '';
+        const images = (item.album && Array.isArray(item.album.images)) ? item.album.images : [];
+        const coverUrl = (images[0] && images[0].url) || state.track.coverUri;
+        const devName = (data.device && data.device.name)
+          ? data.device.name
+          : 'Spotify Connect';
+
+        const contextLabel = data.context
+          ? await resolveSpotifyContextName(data.context, accessToken)
+          : ((item.album && item.album.name) || 'Spotify Live');
+
+        state.track.title = item.name || state.track.title;
+        state.track.artist = artistStr;
+        state.track.context = contextLabel;
+        state.track.device = devName;
+        state.track.durationSec = Math.max(1, Math.round((item.duration_ms || 200000) / 1000));
+        state.track.progressSec = Math.min(
+          state.track.durationSec,
+          Math.max(0, Math.round((data.progress_ms || 0) / 1000))
+        );
+        state.lastSecondTick = performance.now();
+        syncTrackMetadataDOM();
+
+        if (coverUrl && coverUrl !== state.spotify.lastCoverUrl) {
+          state.spotify.lastCoverUrl = coverUrl;
+          state.track.coverUri = coverUrl;
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            document.getElementById('vinylSleeveArt').src = coverUrl;
+            document.getElementById('vinylLabelArt').src = coverUrl;
+            document.getElementById('vuAlbumArt').src = coverUrl;
+            document.getElementById('flowAlbumArt').src = coverUrl;
+            extractCoverPalette(img, null);
+          };
+          img.onerror = () => {
+            document.getElementById('vinylSleeveArt').src = coverUrl;
+            document.getElementById('vinylLabelArt').src = coverUrl;
+            document.getElementById('vuAlbumArt').src = coverUrl;
+            document.getElementById('flowAlbumArt').src = coverUrl;
+          };
+          img.src = coverUrl;
+        }
+
+        const trackKey = item.id || `${item.name}|${artistStr}`;
+        if (trackKey !== state.spotify.lastTrackKey) {
+          state.spotify.lastTrackKey = trackKey;
+          resolveLiveTrackTelemetry({
+            title: item.name || '',
+            artist: artistStr,
+            artistId: primaryArtistId,
+            releaseDate: item.album ? item.album.release_date : '',
+            durationSec: state.track.durationSec,
+            popularity: item.popularity,
+            explicit: Boolean(item.explicit)
+          });
+        }
       }
 
       async function pollSpotifyNowPlaying() {
-        if (!state.spotify.connected || !state.spotify.accessToken) return;
-        if (Date.now() > state.spotify.expiresAt - 120000) {
-          await refreshSpotifySession();
-        }
+        if (!state.spotify.connected) return;
+        const active = state.spotify.accounts.find(a => a.id === state.spotify.activeAccountId);
+        if (!active) return;
+
+        const token = await ensureValidTokenForAccount(active);
+        if (!token) return;
+        state.spotify.accessToken = token;
 
         try {
           const res = await fetch('https://api.spotify.com/v1/me/player', {
-            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+            headers: { Authorization: 'Bearer ' + token }
           });
 
-          if (res.status === 204) return;
+          if (res.status === 204) {
+            state.spotify.activeIsPlaying = false;
+            await checkHouseholdAutoFollow();
+            return;
+          }
           if (res.status === 401) {
-            await refreshSpotifySession();
+            const refreshed = await refreshAccountToken(active);
+            if (!refreshed) return;
             return;
           }
           if (!res.ok) return;
 
           const data = await res.json();
-          if (!data || !data.item) return;
-
-          setPlayingState(Boolean(data.is_playing));
-
-          const artists = (data.item.artists || []).map(a => a.name).join(', ');
-          const albumName = (data.item.album && data.item.album.images) ? data.item.album.name : '';
-          const images = (data.item.album && data.item.album.images) || [];
-          const coverUrl = images[0] ? images[0].url : DEMO_CRATE[0].coverUri;
-          const deviceLabel = (data.device && data.device.name) ? data.device.name : 'Spotify Connect';
-          const contextTitle = await resolveContextTitle(data.context, albumName);
-
-          state.track.title = data.item.name || 'Unknown Track';
-          state.track.artist = artists || 'Unknown Artist';
-          state.track.context = contextTitle;
-          state.track.device = deviceLabel;
-          state.track.durationSec = Math.floor((data.item.duration_ms || 0) / 1000);
-          state.track.progressSec = Math.floor((data.progress_ms || 0) / 1000);
-
-          const trackKey = `${state.track.title}|${state.track.artist}`;
-          if (trackKey !== state.spotify.lastTrackKey) {
-            state.spotify.lastTrackKey = trackKey;
-            const primaryArtistObj = (data.item.artists && data.item.artists[0]) || {};
-            delete state.track.sonicVector;
-            resolveLiveTrackTelemetry({
-              title: state.track.title,
-              artist: state.track.artist,
-              artistId: primaryArtistObj.id || '',
-              releaseDate: (data.item.album && data.item.album.release_date) || '',
-              popularity: data.item.popularity,
-              explicit: Boolean(data.item.explicit),
-              durationSec: state.track.durationSec
-            });
-          }
-
-          if (coverUrl !== state.spotify.lastCoverUrl) {
-            state.spotify.lastCoverUrl = coverUrl;
-            state.track.coverUri = coverUrl;
-            loadTrackArtworkAndApply(state.track);
-          } else {
-            syncTrackMetadataDOM();
+          await applySpotifyPlayerPayload(data, token);
+          if (!data.is_playing) {
+            await checkHouseholdAutoFollow();
           }
         } catch (e) {}
       }
 
       function startSpotifyPolling() {
         if (state.spotify.pollTimer) clearInterval(state.spotify.pollTimer);
-        pollSpotifyNowPlaying();
-        state.spotify.pollTimer = setInterval(pollSpotifyNowPlaying, 3000);
+        state.spotify.pollTimer = setInterval(pollSpotifyNowPlaying, 3500);
       }
 
       async function spotifyTransport(method, action) {
-        if (!state.spotify.connected || !state.spotify.accessToken) return;
+        if (!state.spotify.connected) return false;
+        const active = state.spotify.accounts.find(a => a.id === state.spotify.activeAccountId);
+        const token = await ensureValidTokenForAccount(active);
+        if (!token) return false;
         try {
-          await fetch('https://api.spotify.com/v1/me/player/' + action, {
+          const res = await fetch('https://api.spotify.com/v1/me/player/' + action, {
             method,
-            headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
+            headers: { Authorization: 'Bearer ' + token }
           });
-          setTimeout(pollSpotifyNowPlaying, 400);
-        } catch (e) {}
+          setTimeout(pollSpotifyNowPlaying, 380);
+          return res.ok || res.status === 204;
+        } catch (e) {
+          return false;
+        }
       }
 
-      async function unlinkSpotify() {
-        if (state.spotify.pollTimer) clearInterval(state.spotify.pollTimer);
-        await StorageVault.remove('sp_access_token');
-        await StorageVault.remove('sp_refresh_token');
-        await StorageVault.remove('sp_expires_at');
-        state.spotify.accessToken = '';
-        state.spotify.refreshToken = '';
-        state.spotify.lastCoverUrl = '';
-        updateSpotifyStatusUI(false);
-        loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
+      // =========================================================
+      // 10. UI CONTROLS, GESTURES, WAKE LOCK & STUDIO UTILITIES
+      // =========================================================
+      let noticeHideTimer = null;
+
+      function showNotice(title, body) {
+        const banner = document.getElementById('noticeBanner');
+        const titleEl = document.getElementById('noticeTitle');
+        const bodyEl = document.getElementById('noticeBody');
+        if (!banner || !titleEl || !bodyEl) return;
+        titleEl.textContent = title || 'Notice';
+        bodyEl.textContent = body || '';
+        banner.classList.remove('hidden');
+        if (noticeHideTimer) clearTimeout(noticeHideTimer);
+        noticeHideTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 8500);
       }
 
-      async function exportBakedHtmlFile() {
-        const cid = normalizeClientId(document.getElementById('clientIdField').value || state.spotify.clientId).replace(/[^a-zA-Z0-9_-]/g, '');
-        if (!cid) {
-          showNotice('Paste Client ID First', 'Enter your Spotify Client ID above, then tap Download to bake it permanently into your HTML file.');
+      function announceToast(label) {
+        const toast = document.getElementById('modeToast');
+        const txt = document.getElementById('modeToastText');
+        if (!toast || !txt) return;
+        txt.textContent = label;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 1800);
+      }
+
+      function setPlayingState(playing) {
+        state.isPlaying = Boolean(playing);
+        const icon = document.getElementById('playPauseIcon');
+        if (icon) {
+          icon.className = state.isPlaying ? 'ph-fill ph-pause text-lg' : 'ph-fill ph-play text-lg';
+        }
+        if (vinylUnitWrapper) {
+          vinylUnitWrapper.classList.toggle('vinyl-unit-paused', !state.isPlaying);
+        }
+        document.querySelectorAll('.js-eq-bars').forEach(el => {
+          el.classList.toggle('eq-paused', !state.isPlaying);
+        });
+      }
+
+      function setDisplayMode(mode, showModeToast = true) {
+        if (!state.modesOrder.includes(mode)) return;
+        state.mode = mode;
+        StorageVault.set('display_mode', mode);
+
+        stageVinyl.classList.toggle('stage-inactive', mode !== 'vinyl');
+        stageVuBar.classList.toggle('stage-inactive', mode !== 'vu');
+        stageFlowPlaque.classList.toggle('stage-inactive', mode !== 'flow');
+
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          const active = btn.dataset.mode === mode;
+          if (active) {
+            btn.classList.add('mode-tab-active');
+            btn.classList.remove('text-white/65');
+          } else {
+            btn.classList.remove('mode-tab-active');
+            btn.classList.add('text-white/65');
+          }
+        });
+
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        if (showModeToast) {
+          announceToast(MODE_LABELS[mode] || mode);
+        }
+      }
+
+      function scheduleDockAutoHide() {
+        if (state.dockTimer) clearTimeout(state.dockTimer);
+        if (state.dockPinned) {
+          controlDock.classList.remove('dock-hidden');
           return;
         }
+        state.dockTimer = setTimeout(() => {
+          const drawerOpen = !document.getElementById('drawerBackdrop').classList.contains('hidden');
+          if (!state.dockPinned && !drawerOpen) {
+            controlDock.classList.add('dock-hidden');
+          }
+        }, 4200);
+      }
 
-        state.spotify.clientId = cid;
-        await StorageVault.set('sp_client_id', cid);
+      function wakeDock() {
+        controlDock.classList.remove('dock-hidden');
+        scheduleDockAutoHide();
+      }
 
-        const dynManifest = document.getElementById('dynamicManifest');
-        if (dynManifest) dynManifest.remove();
+      function renderCrateGrid() {
+        const grid = document.getElementById('crateGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        DEMO_CRATE.forEach((item, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.dataset.crateIdx = String(idx);
+          card.className = 'crate-card text-left p-2 rounded-xl bg-black/35 hover:bg-white/[0.08] border border-white/10 flex items-center gap-2.5 transition-all';
+          card.innerHTML = `
+            <img src="${item.coverUri}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/10" />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">${item.title}</p>
+              <p class="text-[10.5px] text-white/55 truncate">${item.artist}</p>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            state.crateIndex = idx;
+            state.spotify.lastCoverUrl = '';
+            state.spotify.lastTrackKey = '';
+            loadTrackArtworkAndApply(DEMO_CRATE[idx]);
+          });
+          grid.appendChild(card);
+        });
+        highlightActiveCrateCard();
+      }
 
-        const rawHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        attachStandaloneManifest();
+      function highlightActiveCrateCard() {
+        document.querySelectorAll('.crate-card').forEach(btn => {
+          const idx = Number(btn.dataset.crateIdx);
+          const match = !state.spotify.connected && idx === state.crateIndex;
+          btn.className = match
+            ? 'crate-card text-left p-2 rounded-xl bg-amberGold/15 border border-amberGold/50 flex items-center gap-2.5 transition-all'
+            : 'crate-card text-left p-2 rounded-xl bg-black/35 hover:bg-white/[0.08] border border-white/10 flex items-center gap-2.5 transition-all';
+        });
+      }
 
+      async function requestScreenWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => {
+            syncWakeButtonUI();
+          });
+        } catch (e) {}
+        syncWakeButtonUI();
+      }
+
+      async function toggleScreenWakeLock() {
+        if (state.wakeLock && !state.wakeLock.released) {
+          try { await state.wakeLock.release(); } catch (e) {}
+          state.wakeLock = null;
+        } else {
+          await requestScreenWakeLock();
+        }
+        syncWakeButtonUI();
+      }
+
+      function syncWakeButtonUI() {
+        const btn = document.getElementById('btnToggleWake');
+        const txt = document.getElementById('wakeText');
+        if (!btn || !txt) return;
+        const active = Boolean(state.wakeLock && !state.wakeLock.released);
+        btn.className = active
+          ? 'h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5'
+          : 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/70 text-xs font-semibold flex items-center justify-center gap-1.5';
+        txt.textContent = active ? 'Awake On' : 'Awake Off';
+      }
+
+      function syncPinDockUI() {
+        const btn = document.getElementById('btnTogglePinDock');
+        const txt = document.getElementById('pinDockText');
+        if (!btn || !txt) return;
+        btn.className = state.dockPinned
+          ? 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5'
+          : 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
+        txt.textContent = state.dockPinned ? 'Dock Pinned' : 'Auto-Hide';
+      }
+
+      function copyTextCompat(str) {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function exportBakedHtmlFile() {
+        const inputEl = document.getElementById('clientIdField');
+        const cid = normalizeClientId(inputEl ? inputEl.value : state.spotify.clientId);
+        let htmlSrc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const slotRegex = /\/\* @CLIENT_ID_SLOT_START@ \*\/[\s\S]*?\/\* @CLIENT_ID_SLOT_END@ \*\//;
-        const bakedHtml = rawHtml.replace(
-          slotRegex,
-          `/* @CLIENT_ID_SLOT_START@ */\n      const HARDCODED_SPOTIFY_CLIENT_ID = '${cid}';\n      /* @CLIENT_ID_SLOT_END@ */`
-        );
+        const replacement = `/* @CLIENT_ID_SLOT_START@ */\n      const HARDCODED_SPOTIFY_CLIENT_ID = '${cid.replace(/'/g, '')}';\n      /* @CLIENT_ID_SLOT_END@ */`;
+        htmlSrc = htmlSrc.replace(slotRegex, replacement);
 
-        const blob = new Blob([bakedHtml], { type: 'text/html;charset=utf-8' });
+        const blob = new Blob([htmlSrc], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -3219,465 +3952,408 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        announceToast('Downloaded index.html');
       }
 
-      // =========================================================
-      // 10. UI ORCHESTRATION, GESTURES & WAKE LOCK
-      // =========================================================
-      function setMode(newMode, showSwipeToast = false) {
-        if (!state.modesOrder.includes(newMode)) return;
-        state.mode = newMode;
-        StorageVault.set('pref_mode', newMode);
-
-        ctx.fillStyle = '#050507';
-        ctx.fillRect(0, 0, viewW, viewH);
-
-        stageVinyl.classList.toggle('stage-inactive', newMode !== 'vinyl');
-        stageVuBar.classList.toggle('stage-inactive', newMode !== 'vu');
-        stageFlowPlaque.classList.toggle('stage-inactive', newMode !== 'flow');
-
+      function bindEvents() {
+        // Mode tabs
         document.querySelectorAll('.mode-tab').forEach(btn => {
-          const active = btn.dataset.mode === newMode;
-          btn.classList.toggle('mode-tab-active', active);
-          btn.classList.toggle('text-white/65', !active);
-        });
-
-        if (showSwipeToast) {
-          const toast = document.getElementById('modeToast');
-          document.getElementById('modeToastText').textContent = MODE_LABELS[newMode];
-          toast.classList.remove('opacity-0', 'translate-y-2');
-          if (state.toastTimer) clearTimeout(state.toastTimer);
-          state.toastTimer = setTimeout(() => {
-            toast.classList.add('opacity-0', 'translate-y-2');
-          }, 1300);
-        }
-      }
-
-      function cycleMode(delta, viaGesture = false) {
-        const i = state.modesOrder.indexOf(state.mode);
-        const next = state.modesOrder[(i + delta + state.modesOrder.length) % state.modesOrder.length];
-        setMode(next, viaGesture);
-      }
-
-      function setPlayingState(playing) {
-        state.isPlaying = playing;
-        const icon = document.getElementById('playPauseIcon');
-        icon.className = playing ? 'ph-fill ph-pause text-lg' : 'ph-fill ph-play text-lg ml-0.5';
-        vinylUnitWrapper.classList.toggle('vinyl-unit-paused', !playing);
-        document.querySelectorAll('.js-eq-bars').forEach(el => {
-          el.classList.toggle('eq-paused', !playing);
-        });
-      }
-
-      function wakeControlDock() {
-        controlDock.classList.remove('dock-hidden');
-        if (state.dockTimer) clearTimeout(state.dockTimer);
-        if (!state.dockPinned) {
-          state.dockTimer = setTimeout(() => {
-            const drawerOpen = !document.getElementById('drawerBackdrop').classList.contains('hidden');
-            if (!drawerOpen) controlDock.classList.add('dock-hidden');
-          }, 4200);
-        }
-      }
-
-      function showNotice(title, body) {
-        document.getElementById('noticeTitle').textContent = title;
-        document.getElementById('noticeBody').textContent = body;
-        document.getElementById('noticeBanner').classList.remove('hidden');
-      }
-
-      function buildCrateGrid() {
-        const grid = document.getElementById('crateGrid');
-        grid.innerHTML = '';
-        DEMO_CRATE.forEach((item, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.crateIdx = String(idx);
-          btn.className = 'crate-card p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 flex items-center gap-2.5 text-left transition-all';
-          btn.innerHTML = `
-            <img src="${item.coverUri}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/10" />
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-white truncate">${item.title}</p>
-              <p class="text-[11px] text-white/55 truncate">${item.artist}</p>
-            </div>
-          `;
           btn.addEventListener('click', () => {
-            state.crateIndex = idx;
-            loadTrackArtworkAndApply(DEMO_CRATE[idx]);
-          });
-          grid.appendChild(btn);
-        });
-      }
-
-      function highlightActiveCrateCard() {
-        document.querySelectorAll('.crate-card').forEach(card => {
-          const active = Number(card.dataset.crateIdx) === state.crateIndex && !state.spotify.connected;
-          card.classList.toggle('border-amberGold/70', active);
-          card.classList.toggle('bg-amberGold/10', active);
-        });
-      }
-
-      async function requestScreenWakeLock(silent = false) {
-        const btn = document.getElementById('btnToggleWake');
-        const txt = document.getElementById('wakeText');
-        if (!('wakeLock' in navigator)) {
-          if (!silent) showNotice('Safari Wake Lock', 'Screen Wake Lock activates automatically when opened directly in iPad Safari.');
-          return;
-        }
-        try {
-          if (state.wakeLock && !silent) {
-            await state.wakeLock.release();
-            state.wakeLock = null;
-            btn.className = 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/70 text-xs font-semibold flex items-center justify-center gap-1.5';
-            txt.textContent = 'Auto-Lock';
-          } else if (!state.wakeLock) {
-            state.wakeLock = await navigator.wakeLock.request('screen');
-            btn.className = 'h-11 rounded-xl bg-skyCyan/15 border border-skyCyan/40 text-skyCyan text-xs font-semibold flex items-center justify-center gap-1.5';
-            txt.textContent = 'Awake On';
-            state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
-          }
-        } catch (e) {}
-      }
-
-      async function hydratePreferences() {
-        const savedMode = await StorageVault.get('pref_mode', 'vinyl');
-        const savedGain = parseFloat(await StorageVault.get('pref_gain', '1.25'));
-        const savedGate = parseInt(await StorageVault.get('pref_gate', '8'), 10);
-        const savedDepth = parseFloat(await StorageVault.get('pref_matrix_depth', '1.15'));
-        const savedBleMode = await StorageVault.get('pref_ble_mode', 'aura');
-        const savedBleBri = parseInt(await StorageVault.get('pref_ble_bri', '80'), 10);
-        const savedPinOrder = await StorageVault.get('pref_ble_pin_order', 'RGB');
-
-        if (state.modesOrder.includes(savedMode)) setMode(savedMode, false);
-
-        if (!Number.isNaN(savedGain)) {
-          state.gain = savedGain;
-          document.getElementById('gainRange').value = String(savedGain);
-          document.getElementById('gainReadout').textContent = savedGain.toFixed(2) + 'x';
-        }
-
-        if (!Number.isNaN(savedGate)) {
-          state.noiseGate = savedGate / 100;
-          document.getElementById('gateRange').value = String(savedGate);
-          document.getElementById('gateReadout').textContent = savedGate + '%';
-        }
-
-        if (!Number.isNaN(savedDepth)) {
-          state.matrixDepth = savedDepth;
-          document.getElementById('matrixDepthRange').value = String(savedDepth);
-          document.getElementById('matrixDepthReadout').textContent = savedDepth.toFixed(2) + 'x';
-          state.sonic.physics = multiplySonicMatrix(state.sonic.live, savedDepth);
-        }
-
-        if (['aura', 'pulse', 'hwmic'].includes(savedBleMode)) {
-          state.cabinet.mode = savedBleMode;
-        }
-        if (!Number.isNaN(savedBleBri)) {
-          state.cabinet.brightness = savedBleBri;
-          document.getElementById('bleBriRange').value = String(savedBleBri);
-          document.getElementById('bleBriReadout').textContent = savedBleBri + '%';
-        }
-        if (PIN_ORDERS.includes(savedPinOrder)) {
-          state.cabinet.pinOrder = savedPinOrder;
-        }
-        CabinetLight.syncUI();
-      }
-
-      function bindInteractions() {
-        document.querySelectorAll('.mode-tab').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setMode(btn.dataset.mode, false);
-            wakeControlDock();
+            setDisplayMode(btn.dataset.mode, true);
+            wakeDock();
           });
         });
 
-        document.getElementById('btnPlayPause').addEventListener('click', async (e) => {
-          e.stopPropagation();
-          setPlayingState(!state.isPlaying);
+        // Transport
+        document.getElementById('btnPlayPause').addEventListener('click', async () => {
+          const nextPlay = !state.isPlaying;
+          setPlayingState(nextPlay);
           if (state.spotify.connected) {
-            await spotifyTransport('PUT', state.isPlaying ? 'play' : 'pause');
+            await spotifyTransport('PUT', nextPlay ? 'play' : 'pause');
           }
-          wakeControlDock();
+          wakeDock();
         });
 
-        document.getElementById('btnNext').addEventListener('click', async (e) => {
-          e.stopPropagation();
+        document.getElementById('btnNext').addEventListener('click', async () => {
           if (state.spotify.connected) {
             await spotifyTransport('POST', 'next');
           } else {
             state.crateIndex = (state.crateIndex + 1) % DEMO_CRATE.length;
             loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
           }
-          wakeControlDock();
+          wakeDock();
         });
 
-        document.getElementById('btnPrev').addEventListener('click', async (e) => {
-          e.stopPropagation();
+        document.getElementById('btnPrev').addEventListener('click', async () => {
           if (state.spotify.connected) {
             await spotifyTransport('POST', 'previous');
           } else {
             state.crateIndex = (state.crateIndex - 1 + DEMO_CRATE.length) % DEMO_CRATE.length;
             loadTrackArtworkAndApply(DEMO_CRATE[state.crateIndex]);
           }
-          wakeControlDock();
+          wakeDock();
         });
 
+        // Scrubber seek across all 3 stages
         document.querySelectorAll('[data-scrubber="true"]').forEach(scrub => {
           scrub.addEventListener('click', async (e) => {
             e.stopPropagation();
             const rect = scrub.getBoundingClientRect();
-            const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-            const targetSec = Math.floor(ratio * state.track.durationSec);
+            if (rect.width <= 0) return;
+            const pct = clamp01((e.clientX - rect.left) / rect.width);
+            const targetSec = Math.round(pct * state.track.durationSec);
             state.track.progressSec = targetSec;
             updateProgressDOM();
-
-            if (state.spotify.connected && state.spotify.accessToken) {
-              try {
-                await fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${targetSec * 1000}`, {
-                  method: 'PUT',
-                  headers: { Authorization: 'Bearer ' + state.spotify.accessToken }
-                });
-              } catch (err) {}
+            if (state.spotify.connected) {
+              await spotifyTransport('PUT', 'seek?position_ms=' + (targetSec * 1000));
             }
           });
         });
 
-        document.getElementById('btnAudioToggle').addEventListener('click', (e) => {
-          e.stopPropagation();
+        // Live Room Mic / Sim toggle
+        document.getElementById('btnAudioToggle').addEventListener('click', () => {
           if (state.audioSource === 'mic') disableLiveMic();
           else enableLiveMic();
-          wakeControlDock();
+          wakeDock();
         });
 
+        // One-tap Household Spotify Account Cycle Pill in Dock
+        document.getElementById('btnCycleAccount').addEventListener('click', () => {
+          const accts = state.spotify.accounts;
+          if (accts.length < 2) return;
+          const idx = accts.findIndex(a => a.id === state.spotify.activeAccountId);
+          const next = accts[(idx + 1) % accts.length];
+          activateSpotifyAccount(next.id, true);
+          wakeDock();
+        });
+
+        // Fullscreen toggle
+        document.getElementById('btnFullscreen').addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch (e) {
+            showNotice('iPad Fullscreen Tip', 'Tap Share → Add to Home Screen in Safari to run Stanmore completely frameless.');
+          }
+          wakeDock();
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+          const icon = document.getElementById('fullscreenIcon');
+          if (icon) {
+            icon.className = document.fullscreenElement
+              ? 'ph-bold ph-corners-in text-lg'
+              : 'ph-bold ph-corners-out text-lg';
+          }
+        });
+
+        // Studio Drawer open/close
         const drawerBackdrop = document.getElementById('drawerBackdrop');
-        const openDrawer = () => {
-          document.getElementById('redirectUriField').value = getCleanRedirectUri();
-          document.getElementById('clientIdField').value = state.spotify.clientId;
+        document.getElementById('btnOpenDrawer').addEventListener('click', () => {
+          updateSonicDnaDOM(false);
           drawerBackdrop.classList.remove('hidden');
           controlDock.classList.remove('dock-hidden');
-        };
-        const closeDrawer = () => {
-          drawerBackdrop.classList.add('hidden');
-          wakeControlDock();
-        };
-
-        document.getElementById('btnOpenDrawer').addEventListener('click', (e) => {
-          e.stopPropagation();
-          openDrawer();
         });
-        document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
-        document.getElementById('btnReloadApp').addEventListener('click', () => {
-          window.location.replace(getCleanRedirectUri() + '?v=' + Date.now());
+        document.getElementById('btnCloseDrawer').addEventListener('click', () => {
+          drawerBackdrop.classList.add('hidden');
+          scheduleDockAutoHide();
         });
         drawerBackdrop.addEventListener('click', (e) => {
-          if (e.target === drawerBackdrop) closeDrawer();
+          if (e.target === drawerBackdrop) {
+            drawerBackdrop.classList.add('hidden');
+            scheduleDockAutoHide();
+          }
         });
 
-        document.getElementById('clientIdField').addEventListener('input', (e) => {
-          const val = normalizeClientId(e.target.value);
-          state.spotify.clientId = val;
-          StorageVault.set('sp_client_id', val);
+        // Notice banner close
+        document.getElementById('btnCloseNotice').addEventListener('click', () => {
+          document.getElementById('noticeBanner').classList.add('hidden');
+        });
+
+        // Force cache-busted reload for Home Screen updates
+        document.getElementById('btnReloadApp').addEventListener('click', () => {
+          window.location.href = getCleanRedirectUri() + '?v=' + Date.now();
+        });
+
+        // Spotify Multi-Account & OAuth actions
+        document.getElementById('btnConnectSpotify').addEventListener('click', () => startSpotifyAuth(false));
+        document.getElementById('btnAddSpotifyAccount').addEventListener('click', () => startSpotifyAuth(true));
+        document.getElementById('btnToggleAutoFollow').addEventListener('click', async () => {
+          state.spotify.autoFollow = !state.spotify.autoFollow;
+          await persistSpotifyAccounts();
+          renderSpotifyAccountUI();
         });
 
         document.getElementById('btnCopyUri').addEventListener('click', () => {
-          const input = document.getElementById('redirectUriField');
-          input.select();
-          input.setSelectionRange(0, 99999);
-          try {
-            document.execCommand('copy');
-            const btn = document.getElementById('btnCopyUri');
-            btn.textContent = 'Copied';
-            setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
-          } catch (e) {}
+          const uri = getCleanRedirectUri();
+          copyTextCompat(uri);
+          const btn = document.getElementById('btnCopyUri');
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
         });
 
-        document.getElementById('btnConnectSpotify').addEventListener('click', beginSpotifyAuth);
-        document.getElementById('btnDisconnectSpotify').addEventListener('click', unlinkSpotify);
         document.getElementById('btnExportBakedHtml').addEventListener('click', exportBakedHtmlFile);
 
+        // 5D Sonic Matrix Depth Slider
+        const matrixRange = document.getElementById('matrixDepthRange');
+        matrixRange.addEventListener('input', () => {
+          state.matrixDepth = parseFloat(matrixRange.value) || 1.15;
+          document.getElementById('matrixDepthReadout').textContent = state.matrixDepth.toFixed(2) + 'x';
+          state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
+          updateSonicDnaDOM(false);
+          StorageVault.set('matrix_depth', state.matrixDepth);
+        });
+
+        // Room Mic Gain & Gate Sliders
         const gainRange = document.getElementById('gainRange');
         gainRange.addEventListener('input', () => {
-          state.gain = parseFloat(gainRange.value);
+          state.gain = parseFloat(gainRange.value) || 1.25;
           document.getElementById('gainReadout').textContent = state.gain.toFixed(2) + 'x';
-          StorageVault.set('pref_gain', state.gain);
+          StorageVault.set('mic_gain', state.gain);
         });
 
         const gateRange = document.getElementById('gateRange');
         gateRange.addEventListener('input', () => {
-          const pct = parseInt(gateRange.value, 10);
+          const pct = parseInt(gateRange.value, 10) || 0;
           state.noiseGate = pct / 100;
           document.getElementById('gateReadout').textContent = pct + '%';
-          StorageVault.set('pref_gate', pct);
+          StorageVault.set('mic_gate', pct);
         });
 
-        const matrixDepthRange = document.getElementById('matrixDepthRange');
-        matrixDepthRange.addEventListener('input', () => {
-          state.matrixDepth = parseFloat(matrixDepthRange.value);
-          document.getElementById('matrixDepthReadout').textContent = state.matrixDepth.toFixed(2) + 'x';
-          state.sonic.physics = multiplySonicMatrix(state.sonic.live, state.matrixDepth);
-          updateSonicDnaDOM(false);
-          StorageVault.set('pref_matrix_depth', state.matrixDepth);
-        });
-
-        document.getElementById('btnPairCabinetLight').addEventListener('click', () => {
-          CabinetLight.pairOrToggle();
-        });
+        // Lotus Lantern / BLEDDM 9A Cabinet Light Controls
+        document.getElementById('btnPairCabinetLight').addEventListener('click', () => CabinetLight.launchPicker(false));
+        document.getElementById('btnScanAllCabinetLight').addEventListener('click', () => CabinetLight.launchPicker(true));
+        document.getElementById('btnTestCabinetFlash').addEventListener('click', () => CabinetLight.testPureRedFlash());
 
         document.querySelectorAll('.ble-mode-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.cabinet.mode = btn.dataset.bleMode;
-            StorageVault.set('pref_ble_mode', state.cabinet.mode);
+          btn.addEventListener('click', async () => {
+            state.cabinet.mode = btn.dataset.bleMode || 'aura';
+            await StorageVault.set('ble_mode', state.cabinet.mode);
             CabinetLight.syncUI();
-            CabinetLight.applyModeSetup();
+            await CabinetLight.applyModeSetup();
           });
         });
 
         const bleBriRange = document.getElementById('bleBriRange');
         bleBriRange.addEventListener('input', () => {
-          state.cabinet.brightness = parseInt(bleBriRange.value, 10);
-          document.getElementById('bleBriReadout').textContent = state.cabinet.brightness + '%';
-          StorageVault.set('pref_ble_bri', state.cabinet.brightness);
+          const val = parseInt(bleBriRange.value, 10) || 80;
+          state.cabinet.brightness = val;
+          state.cabinet.lastR = -1;
+          document.getElementById('bleBriReadout').textContent = val + '%';
+          StorageVault.set('ble_bri', val);
           if (state.cabinet.connected && state.cabinet.mode === 'hwmic') {
             CabinetLight.applyModeSetup();
-          } else {
-            state.cabinet.lastR = -1;
           }
         });
 
         document.getElementById('btnCyclePinOrder').addEventListener('click', () => {
-          const curIdx = PIN_ORDERS.indexOf(state.cabinet.pinOrder);
-          state.cabinet.pinOrder = PIN_ORDERS[(curIdx + 1) % PIN_ORDERS.length];
-          StorageVault.set('pref_ble_pin_order', state.cabinet.pinOrder);
+          const idx = PIN_ORDERS.indexOf(state.cabinet.pinOrder);
+          state.cabinet.pinOrder = PIN_ORDERS[(idx + 1) % PIN_ORDERS.length];
           state.cabinet.lastR = -1;
+          StorageVault.set('ble_pin_order', state.cabinet.pinOrder);
           CabinetLight.syncUI();
+          CabinetLight.setLog(`Channel pin order set to ${state.cabinet.pinOrder} • Tap Test Red to verify.`, 'info');
         });
 
-        document.getElementById('btnTestCabinetFlash').addEventListener('click', () => {
-          CabinetLight.testPureRedFlash();
+        document.getElementById('btnCycleProtoFmt').addEventListener('click', () => {
+          const idx = PROTO_FMTS.indexOf(state.cabinet.protoFmt);
+          state.cabinet.protoFmt = PROTO_FMTS[(idx + 1) % PROTO_FMTS.length];
+          state.cabinet.lastR = -1;
+          StorageVault.set('ble_proto_fmt', state.cabinet.protoFmt);
+          CabinetLight.syncUI();
+          CabinetLight.setLog(`Packet framing set to ${state.cabinet.protoFmt.toUpperCase()} (Dual sends both 0x07 & 0x00).`, 'info');
         });
 
-        document.getElementById('btnToggleWake').addEventListener('click', () => requestScreenWakeLock(false));
+        // Footer quick utilities
+        document.getElementById('btnToggleWake').addEventListener('click', toggleScreenWakeLock);
         document.getElementById('btnToggleTestTone').addEventListener('click', toggleSimTestTone);
-
         document.getElementById('btnTogglePinDock').addEventListener('click', () => {
           state.dockPinned = !state.dockPinned;
-          const btn = document.getElementById('btnTogglePinDock');
-          const txt = document.getElementById('pinDockText');
-          if (state.dockPinned) {
-            btn.className = 'h-11 rounded-xl bg-amberGold/15 border border-amberGold/45 text-amberGold text-xs font-semibold flex items-center justify-center gap-1.5';
-            txt.textContent = 'Dock Pinned';
-            if (state.dockTimer) clearTimeout(state.dockTimer);
-            controlDock.classList.remove('dock-hidden');
-          } else {
-            btn.className = 'h-11 rounded-xl bg-white/[0.05] border border-white/10 text-white/75 text-xs font-semibold flex items-center justify-center gap-1.5';
-            txt.textContent = 'Auto-Hide';
-            wakeControlDock();
-          }
+          StorageVault.set('dock_pinned', state.dockPinned ? '1' : '0');
+          syncPinDockUI();
+          wakeDock();
         });
 
-        document.getElementById('btnFullscreen').addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const icon = document.getElementById('fullscreenIcon');
-          try {
-            if (!document.fullscreenElement) {
-              await document.documentElement.requestFullscreen();
-              icon.className = 'ph-bold ph-corners-in text-lg text-amberGold';
-            } else {
-              await document.exitFullscreen();
-              icon.className = 'ph-bold ph-corners-out text-lg';
-            }
-          } catch (err) {
-            showNotice('iPad Fullscreen', 'In iPad Safari, tap Share → Add to Home Screen for true frameless fullscreen.');
-          }
-          wakeControlDock();
-        });
+        // Global dock wake & horizontal swipe mode switcher
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let swipeBlocked = false;
 
-        document.getElementById('btnCloseNotice').addEventListener('click', () => {
-          document.getElementById('noticeBanner').classList.add('hidden');
-        });
+        window.addEventListener('mousemove', wakeDock, { passive: true });
 
-        window.addEventListener('click', (e) => {
-          if (e.target.closest('header, aside, button, input, [data-scrubber="true"], #noticeBanner')) return;
-          if (controlDock.classList.contains('dock-hidden')) {
-            wakeControlDock();
-          } else if (!state.dockPinned) {
-            controlDock.classList.add('dock-hidden');
-          }
-        });
-
-        window.addEventListener('mousemove', wakeControlDock, { passive: true });
-
-        let startX = 0, startY = 0, ignoreSwipe = false;
         window.addEventListener('touchstart', (e) => {
-          if (e.touches.length === 1) {
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
-            ignoreSwipe = Boolean(e.target.closest('aside, input, button, [data-scrubber="true"]'));
-          }
+          const t = e.touches[0];
+          if (!t) return;
+          touchStartX = t.clientX;
+          touchStartY = t.clientY;
+          const inDrawer = Boolean(e.target.closest('#drawerBackdrop'));
+          const inRange = Boolean(e.target.closest('input, [data-scrubber="true"]'));
+          swipeBlocked = inDrawer || inRange;
+          wakeDock();
         }, { passive: true });
 
         window.addEventListener('touchend', (e) => {
-          if (ignoreSwipe || !e.changedTouches.length) return;
-          const dx = e.changedTouches[0].clientX - startX;
-          const dy = e.changedTouches[0].clientY - startY;
-          if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-            cycleMode(dx < 0 ? 1 : -1, true);
+          if (swipeBlocked) return;
+          const t = e.changedTouches[0];
+          if (!t) return;
+          const dx = t.clientX - touchStartX;
+          const dy = t.clientY - touchStartY;
+          if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            const idx = state.modesOrder.indexOf(state.mode);
+            const nextIdx = dx < 0
+              ? (idx + 1) % state.modesOrder.length
+              : (idx - 1 + state.modesOrder.length) % state.modesOrder.length;
+            setDisplayMode(state.modesOrder[nextIdx], true);
           }
         }, { passive: true });
 
+        // Keyboard shortcuts for desktop testing
         window.addEventListener('keydown', (e) => {
-          if (e.target.tagName === 'INPUT') return;
-          if (e.key === 'ArrowRight') cycleMode(1, true);
-          else if (e.key === 'ArrowLeft') cycleMode(-1, true);
-          else if (e.key === ' ') {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+          if (e.code === 'Space') {
             e.preventDefault();
             document.getElementById('btnPlayPause').click();
+          } else if (e.key === 'ArrowRight') {
+            const idx = (state.modesOrder.indexOf(state.mode) + 1) % state.modesOrder.length;
+            setDisplayMode(state.modesOrder[idx], true);
+          } else if (e.key === 'ArrowLeft') {
+            const idx = (state.modesOrder.indexOf(state.mode) - 1 + state.modesOrder.length) % state.modesOrder.length;
+            setDisplayMode(state.modesOrder[idx], true);
           }
         });
 
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') requestScreenWakeLock(true);
+          if (document.visibilityState === 'visible') {
+            requestScreenWakeLock();
+            if (state.spotify.connected) pollSpotifyNowPlaying();
+          }
         });
       }
 
       // =========================================================
-      // 11. BOOTSTRAP
+      // 11. INITIALIZATION & STATE HYDRATION
       // =========================================================
-      function attachStandaloneManifest() {
-        const existing = document.getElementById('dynamicManifest');
-        if (existing) existing.remove();
-        if (!window.location.protocol.startsWith('http')) return;
-        const manifest = {
-          name: 'Stanmore Wall Visualizer',
-          short_name: 'Stanmore',
-          start_url: getCleanRedirectUri(),
-          scope: window.location.origin + '/',
-          display: 'standalone',
-          background_color: '#050507',
-          theme_color: '#050507'
-        };
-        const link = document.createElement('link');
-        link.id = 'dynamicManifest';
-        link.rel = 'manifest';
-        link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(link);
+      async function initApp() {
+        // Strip transient cache-bust query param (?v=...) if present without touching ?code=
+        const initParams = new URLSearchParams(window.location.search);
+        if (initParams.has('v') && !initParams.has('code')) {
+          window.history.replaceState({}, document.title, getCleanRedirectUri());
+        }
+
+        document.getElementById('redirectUriField').value = getCleanRedirectUri();
+
+        // Hydrate persisted display & calibration settings
+        const [
+          savedMode,
+          savedGain,
+          savedGate,
+          savedDepth,
+          savedPinned,
+          savedBleMode,
+          savedBleBri,
+          savedPinOrder,
+          savedProtoFmt,
+          savedClientId,
+          savedAccountsJson,
+          savedActiveId,
+          savedAutoFollow,
+          legacyRefresh
+        ] = await Promise.all([
+          StorageVault.get('display_mode', 'vinyl'),
+          StorageVault.get('mic_gain', '1.25'),
+          StorageVault.get('mic_gate', '8'),
+          StorageVault.get('matrix_depth', '1.15'),
+          StorageVault.get('dock_pinned', '0'),
+          StorageVault.get('ble_mode', 'aura'),
+          StorageVault.get('ble_bri', '80'),
+          StorageVault.get('ble_pin_order', 'RGB'),
+          StorageVault.get('ble_proto_fmt', 'dual'),
+          StorageVault.get('sp_client_id', HARDCODED_SPOTIFY_CLIENT_ID),
+          StorageVault.get('sp_accounts_v2', ''),
+          StorageVault.get('sp_active_account_id', ''),
+          StorageVault.get('sp_auto_follow', '1'),
+          StorageVault.get('sp_refresh_token', '')
+        ]);
+
+        state.gain = Math.min(2.6, Math.max(0.45, parseFloat(savedGain) || 1.25));
+        document.getElementById('gainRange').value = String(state.gain);
+        document.getElementById('gainReadout').textContent = state.gain.toFixed(2) + 'x';
+
+        const gatePct = Math.min(28, Math.max(0, parseInt(savedGate, 10) || 8));
+        state.noiseGate = gatePct / 100;
+        document.getElementById('gateRange').value = String(gatePct);
+        document.getElementById('gateReadout').textContent = gatePct + '%';
+
+        state.matrixDepth = Math.min(1.8, Math.max(0.4, parseFloat(savedDepth) || 1.15));
+        document.getElementById('matrixDepthRange').value = String(state.matrixDepth);
+        document.getElementById('matrixDepthReadout').textContent = state.matrixDepth.toFixed(2) + 'x';
+
+        state.dockPinned = savedPinned === '1';
+        syncPinDockUI();
+
+        if (['aura', 'pulse', 'hwmic'].includes(savedBleMode)) state.cabinet.mode = savedBleMode;
+        const bleBri = Math.min(100, Math.max(10, parseInt(savedBleBri, 10) || 80));
+        state.cabinet.brightness = bleBri;
+        document.getElementById('bleBriRange').value = String(bleBri);
+        document.getElementById('bleBriReadout').textContent = bleBri + '%';
+        if (PIN_ORDERS.includes(savedPinOrder)) state.cabinet.pinOrder = savedPinOrder;
+        if (PROTO_FMTS.includes(savedProtoFmt)) state.cabinet.protoFmt = savedProtoFmt;
+
+        const cid = normalizeClientId(savedClientId || HARDCODED_SPOTIFY_CLIENT_ID);
+        state.spotify.clientId = cid;
+        document.getElementById('clientIdField').value = cid;
+        state.spotify.autoFollow = savedAutoFollow !== '0';
+
+        // Hydrate multi-account vault (and seamlessly migrate any existing single-account refresh token)
+        if (savedAccountsJson) {
+          try {
+            const parsed = JSON.parse(savedAccountsJson);
+            if (Array.isArray(parsed)) state.spotify.accounts = parsed.filter(a => a && a.refreshToken);
+          } catch (e) {}
+        }
+        if (state.spotify.accounts.length === 0 && legacyRefresh) {
+          state.spotify.accounts.push({
+            id: 'legacy_primary',
+            displayName: 'Primary Account',
+            accessToken: '',
+            refreshToken: legacyRefresh,
+            expiresAt: 0
+          });
+        }
+        state.spotify.activeAccountId = savedActiveId || (state.spotify.accounts[0] ? state.spotify.accounts[0].id : '');
+
+        renderCrateGrid();
+        loadTrackArtworkAndApply(DEMO_CRATE[0]);
+        setDisplayMode(state.modesOrder.includes(savedMode) ? savedMode : 'vinyl', false);
+        CabinetLight.syncUI();
+        bindEvents();
+        scheduleDockAutoHide();
+
+        setSafariAudioSession('ambient');
+        requestScreenWakeLock();
+        requestAnimationFrame(animate);
+
+        // Handle returning Spotify OAuth redirect or resume saved household account
+        const handledCallback = await handleSpotifyOAuthCallback();
+        if (!handledCallback && state.spotify.accounts.length > 0) {
+          await activateSpotifyAccount(state.spotify.activeAccountId, false);
+        } else {
+          renderSpotifyAccountUI();
+        }
+
+        // Silent BLE reconnect if browser supports persistent Web Bluetooth permissions
+        CabinetLight.tryAutoReconnectSavedDevice();
       }
 
-      window.onload = async function () {
-        setSafariAudioSession('ambient');
-        attachStandaloneManifest();
-        buildCrateGrid();
-        bindInteractions();
-        await hydratePreferences();
-        loadTrackArtworkAndApply(DEMO_CRATE[0]);
-        syncAudioToggleUI();
-        await bootSpotifyAuth();
-        requestScreenWakeLock(true);
-        wakeControlDock();
-        requestAnimationFrame(animate);
-      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
     })();
   </script>
 </body>
